@@ -1,0 +1,2325 @@
+% Compile with pdfLaTeX until the references stabilize.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[textwidth=152mm,textheight=235mm,centering]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,tabularx,microtype,tikz}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{hyperref}
+\definecolor{csdeep}{RGB}{26,55,80}
+\definecolor{csgreen}{RGB}{5,96,92}
+\hypersetup{
+  pdftitle={Causal-Switch Quantum Automata and an Exact Parity Law},
+  pdfauthor={Carlo Comin},
+  pdfkeywords={Quantum finite automata, Quantum switch, Causal order, Quantum channel discrimination, Quantum memory},
+  colorlinks=true,linkcolor=csdeep,citecolor=csgreen,urlcolor=csgreen,
+  bookmarksnumbered=true
+}
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\newcommand{\tr}{\operatorname{Tr}}
+\newcommand{\prj}[1]{|#1\rangle\langle #1|}
+\newcommand{\Qpair}{\mathcal Q}
+\newcommand{\Tpair}{\mathcal T}
+
+\title{\bfseries\LARGE Causal-Switch Quantum Automata\\[3pt]and an Exact Parity Law}
+\author{Carlo Comin\\[3pt]\small
+  \href{mailto:carlo.comin@scuola.istruzione.it}{\texttt{carlo.comin@scuola.istruzione.it}}}
+\date{}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+A stream of pairs of unknown quantum gates encodes a binary word.
+A commuting pair represents zero and an anticommuting pair represents
+one. Each gate can be used once.
+A causal-switch quantum automaton reads one pair at a time and stores
+the parity of the labels exactly on a single control qubit. How well
+can a circuit with arbitrary quantum memory do when its choice of the
+next gate is classical? If its best guaranteed success on one pair is
+$p^*$, its optimal worst-case success on the parity of $m$ pairs is
+$[1+(2p^*-1)^m]/2$. The result holds even when calls to different
+pairs are interleaved adaptively. We prove a general version for
+labelled blocks of finitely many channels without shared internal
+memory, allowing all combinations of block inputs.
+
+We then characterize the languages recognized with fixed memory.
+General quantum updates give exactly the regular languages at a uniform
+positive margin. With unitary updates and no further access to the
+probe, the two letters must act by permutations of the minimal
+automaton, and reading one then undoing zero must square to the identity.
+These conditions suffice for zero error. For a family of word problems
+on regular polygons with a prime number $p$ of vertices, the required
+quantum dimension is $\Theta(\log p)$ at any fixed error tolerance
+strictly between zero and one half, even with resets. For switches
+with more than two gates we give a spectral criterion for exact
+recognition of group word problems.
+\end{abstract}
+\raggedbottom
+\setlength{\emergencystretch}{1.2em}
+\setlength{\leftmargini}{2.35em}
+\widowpenalty=6000
+\clubpenalty=6000
+
+\section{Reading a hidden bit}\label{sec:question}
+
+Given a binary string $x_1\cdots x_m$, how much memory does it take to decide whether
+the number of ones is even? A two-state machine starts with $s_0=0$ and updates
+$s_j=s_{j-1}\oplus x_j$, where $\oplus$ is addition modulo two. It accepts if $s_m=0$.
+
+Now hide each $x_j$ in two black boxes. The boxes implement unknown quantum gates
+$U_j,V_j$ with the promise
+\[
+ U_j V_j=(-1)^{x_j} V_j U_j .
+\]
+Thus $x_j=0$ if the gates commute and $x_j=1$ if they anticommute. We know the set of
+possible pairs and which two boxes form each pair. We may call each box once. We receive
+neither its matrix nor the bit. Even for two pairs we have a new question. Can we tell
+whether their labels agree without first identifying either label?
+
+\paragraph*{Two ways to access the boxes.}
+A \emph{causal-switch quantum automaton} (CSQA) reads one pair at a time. A quantum
+switch sends a system through both gate orders in superposition. The sign in the promise
+then becomes a relative sign between two components of a single control qubit. A minus
+sign exchanges two distinguishable states of that qubit. Reusing the qubit implements
+the two-state update above, with perfect accuracy at every length.
+
+The competing circuit may keep arbitrarily large quantum memory. It chooses the next box
+\emph{classically}, possibly using measurement outcomes. For instance, it can call $U_1$,
+then $V_2$, then measure part of its memory to decide between $V_1$ and $U_2$. It makes
+one final guess. Such circuits are called quantum circuits with classical control of
+causal order (QC-CC). The word \emph{classical} describes the choice of the next call.
+The circuit may retain quantum information between calls.
+
+The query budget is essential. With a second use of $U$, an ordinary circuit
+can reproduce the switch by calling $U,V,U$ in that order~\cite[Eq.~(4)]{bavaresco2025}.
+On one branch route the first $U$ through the target and the second through a spare
+register. Exchange these roles on the other branch. The gate $V$ acts on the target
+in both branches. The spare undergoes $U$ either way, leaving no record of the
+branch. We count a call as one use of a specified black box in the circuit model.
+
+\paragraph*{How much can a joint test gain?}
+First test two pairs independently, each with success probability $q$. The parity is
+right if both answers are right or both are wrong. Its success probability is
+\[
+ q^2+(1-q)^2=\frac{1+(2q-1)^2}{2}.
+\]
+For example, $q=3/4$ gives $5/8$. Score a correct answer as $+1$ and an error as $-1$.
+The mean score $2q-1$ is the \emph{success bias}. The parity score is the product of
+the individual scores, so independence makes the biases multiply.
+
+\paragraph*{Main results.}
+For a single pair let $p^*$ denote the highest success probability a QC-CC
+circuit can guarantee on \emph{every} allowed input. Our first result is that
+independence is optimal. A joint circuit may choose its calls adaptively
+without ever estimating an individual bit. Its best guaranteed parity success is
+\begin{equation}\label{eq:intro-parity}
+                 P^*_m=\frac{1+(2p^*-1)^m}{2}.
+\end{equation}
+Theorem~\ref{thm:xor} proves this in a more general setting. Each bit can be
+specified by several quantum operations, and different positions may have
+different promises. The key is to attach an upper bound to every partial list
+of calls. Whenever a circuit makes another call, only one of the local bounds
+needs updating.
+
+Whenever $p^*<1$, the best worst-case success therefore tends to
+one half as the stream grows. Section~\ref{sec:consequences} gives
+a short proof that this happens on a concrete set of ten gates.
+A switch still reads the parity exactly. The distinction concerns
+access to the boxes, even when the competing circuit has unlimited
+quantum memory.
+
+\paragraph*{What can the machine remember?}
+Once the labels are known, one classical bit suffices for parity. For other languages,
+the way the machine updates its memory matters. A machine that can reset its control
+after reading each label can simulate any deterministic finite automaton. With
+reversible updates and no further access to the system sent through the gates, the
+machine can count ones modulo two but cannot even test whether their number is
+divisible by three. Section~\ref{sec:languages} explains this distinction by a condition
+on the two letter actions of the minimal automaton.
+
+For the memory comparison, \emph{both} machines have a switch and can
+therefore learn each label perfectly. Consider words of rotations and reflections of a regular polygon
+with a prime number $p$ of vertices. The task is to decide whether
+the combined symmetry returns every vertex to its starting point.
+The quantum machine uses $O(\log\log p)$
+qubits and the classical machine needs $\Omega(\log p)$ bits at fixed
+error between zero and one half. For the accuracy comparison, only the CSQA has a switch, while
+the competing circuit can use as much quantum memory as it wishes.
+
+\paragraph*{How to read the results.}
+Section~\ref{sec:model} defines the machine and the competing circuits.
+For an automata-first reading, take the ten-gate alphabet from
+the opening paragraphs of Section~\ref{sub:strict}, then continue
+with Section~\ref{sec:languages}. Theorem~\ref{thm:reversible}
+characterizes the reversible case. Its condition can be checked
+on the minimal deterministic automaton. Section~\ref{sec:memory}
+distinguishes keeping a fixed error from merely obtaining some
+positive margin for each polygon. Table~\ref{tab:contributions}
+lists the contributions alongside their starting points.
+
+\begin{table}[htbp]
+\caption{Contributions and their starting points.}\label{tab:contributions}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}p{.17\linewidth}>{\raggedright\arraybackslash}p{.33\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Result & Starting point & Contribution here \\
+\midrule
+Thm.~\ref{thm:xor} & Parallel parity and product rules & Exact bias for adaptive, interleaved calls and a worst-case guarantee \\
+\addlinespace
+Thms.~\ref{thm:regular}--\ref{thm:representation} & Compactness, reversible automata and orthogonality & The relative letter constraint, its converse and memory costs \\
+\addlinespace
+Thm.~\ref{thm:dihedral} & Cyclic fingerprints, Mercer's construction and unitary memory bounds & Switch implementation and extension of the logarithmic lower bound to channels with resets \\
+\addlinespace
+Thm.~\ref{thm:factorial} & Factorial phase construction & Necessary and sufficient spectrum for exact recognition \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+\paragraph*{Relation to earlier work.}
+Chiribella~\cite{chiribella2012switch} gave the one-pair commutation test.
+Procopio et al.~\cite{procopio2015} demonstrated it experimentally.
+Araújo et al.~\cite{araujo2015witness} used a finite alphabet of ten
+gates, later tested by Strömberg et al.~\cite{stromberg2023}.
+Bavaresco, Murao and Quintino~\cite{bmq2021,bmq2022} compare
+channel discrimination strategies by their allowed order of calls.
+We use the history description of Wechs et al.~\cite{wechs2021}
+to handle the choice of order at each step.
+
+Rosgen and Watrous~\cite[Lemma~4.7 in the
+preprint]{rosgen2005} give an exact parity identity when each input is an entire quantum channel
+and the channels are used in parallel. Cleve et al.~\cite[Theorem~1.3 in the journal version]{cleve2008} prove that
+biases multiply for parity in a two-player game. The separated players share a quantum state,
+receive classical questions and are scored on the parity of their two answer bits. Here one
+circuit receives quantum gates as its inputs.
+
+Chiribella's product rule for estimating independent processes~\cite[Eq.~15 and
+Theorem~2]{chiribella2012product} treats nonnegative product payoffs. A product of
+correctness indicators rewards a circuit only when every guess is right.
+For parity, two errors cancel. Theorem~\ref{thm:xor} treats a signed score and permits
+several unfinished blocks. General product rules for semidefinite programs
+\cite{mittal2007,lee2008} and discrimination norms for quantum strategies
+\cite{gutoski2012,jencova2014} provide relevant tools. Our proof verifies
+that multiplying bounds for separate experiments respects every adaptive
+choice of the next slot.
+
+Other query models study Boolean functions of one shared oracle
+\cite{abbott2024,abbott2025}. Here each position supplies its own boxes.
+For switches on more than two gates, previous work studies phases of
+permuted products~\cite{araujo2014,taddei2021,renner2021} and the number
+of calls needed in a definite order~\cite{renner2022}. Mordarski
+\cite[Appendix~B]{mordarski2026} also describes the phases of permuted
+products and the accumulation of commutation bits on a shared control.
+Our question is which group
+actions such phases allow when the same machine reads many blocks.
+
+\section{How the machine reads a stream}\label{sec:model}
+
+\subsection{States, registers and measurements}
+
+
+A register has a finite-dimensional complex vector space with an inner product. A pure state
+is a unit column vector $|v\rangle$. Its conjugate transpose is $\langle v|=|v\rangle^\dagger$.
+The matrix $|v\rangle\langle v|$ projects onto its span. A qubit has basis vectors $|0\rangle$
+and $|1\rangle$. Two registers of dimensions $a$ and $b$ have a joint space of dimension $ab$,
+their tensor product. Its basis vectors are $|i\rangle\otimes|j\rangle$, abbreviated
+$|i,j\rangle$ or $|ij\rangle$. A product operation $B\otimes C$ acts by
+$(B\otimes C)|i,j\rangle=B|i\rangle\otimes C|j\rangle$. A joint pure state that cannot be
+written as a product of two vectors is called entangled.
+
+A gate is a unitary matrix $U$, so $U^\dagger U=UU^\dagger=I$, where $I$ is the identity.
+A scalar of modulus one is called a \emph{phase}. Multiplying a whole state vector by
+a phase leaves its physical state unchanged. A phase applied to only one component
+of a superposition can be observed. We use the three Pauli gates
+\[
+ X=\begin{pmatrix}0&1\\1&0\end{pmatrix},\qquad
+ Y=\begin{pmatrix}0&-i\\ i&0\end{pmatrix},\qquad
+ Z=\begin{pmatrix}1&0\\0&-1\end{pmatrix}.
+\]
+
+A state that equals $|v_j\rangle$ with probability $p_j$ is described by the density matrix
+$\rho=\sum_j p_j|v_j\rangle\langle v_j|$. Equivalently, a state is a positive semidefinite
+matrix of trace one. We write $B\succeq 0$ if $B=B^\dagger$ and $\langle v|B|v\rangle\ge0$
+for every vector, and $B\succeq C$ if $B-C\succeq0$. We use \emph{positive} in this
+semidefinite sense, allowing zero eigenvalues. The trace $\mathrm{Tr}$ is the sum of
+the diagonal entries. A yes/no measurement has an \emph{effect} $E$ with $0\preceq E\preceq I$.
+The probability of YES is $\mathrm{Tr}(E\rho)$, and the NO effect is $I-E$. In particular, testing
+for $|u\rangle$ on input $|v\rangle$ gives probability $|\langle u|v\rangle|^2$. A unitary acts
+on density matrices by $\rho\mapsto U\rho U^\dagger$.
+
+\subsection{One pair changes one qubit}
+
+
+Call the system on which the gates act the \textbf{probe}, $P$. The \textbf{control}, $G$, is a
+qubit. The quantum switch of Chiribella et al.~\cite{chiribella2013} with gates $U,V$ implements
+\[
+S(U,V)=|0\rangle\langle0|\otimes VU+|1\rangle\langle1|\otimes UV.
+\]
+
+Operators act on vectors from the rightmost factor first. In control branch $0$, the probe
+encounters $U$ then $V$. In branch $1$, it encounters $V$ then $U$. Write $x=0$ for a commuting
+pair and $x=1$ for an anticommuting pair, so $UV=(-1)^xVU$. Start the control in
+$|+\rangle=(|0\rangle+|1\rangle)/\sqrt2$ and let $|\psi\rangle$ be any probe state. Direct
+substitution gives
+\[
+S(U,V)(|+\rangle\otimes|\psi\rangle)
+=\frac{|0\rangle+(-1)^x|1\rangle}{\sqrt2}\otimes VU|\psi\rangle.
+\]
+
+In either order alone, $VU|\psi\rangle$ and $-VU|\psi\rangle$ describe the same
+state. In the switch, the sign multiplies only the coefficient of $|1\rangle$. The
+common probe vector factors out and the two possible control states are orthogonal,
+\[
+ |+\rangle=\frac{|0\rangle+|1\rangle}{\sqrt2},\qquad
+ |-\rangle=\frac{|0\rangle-|1\rangle}{\sqrt2}.
+\]
+The measurement with YES effect $|+\rangle\langle+|$ therefore identifies a commuting
+pair with certainty and never answers YES on an anticommuting pair. Equivalently, one
+may apply the Hadamard gate
+$H_2=\tfrac1{\sqrt2}\left(\begin{smallmatrix}1&1\\1&-1\end{smallmatrix}\right)$
+and measure in the $|0\rangle,|1\rangle$ basis. An unknown phase on either gate
+multiplies both branches by the same phase and leaves the probabilities unchanged.
+
+As Fig.~\ref{fig:switch} illustrates, the control alone records the bit.
+To read parity, measure only at the end of the stream. A commuting pair preserves either control
+state. An anticommuting pair exchanges $|+\rangle$ and $|-\rangle$. For example,
+pairs $(X,Z),(I,X),(Z,X)$ have labels $1,0,1$. Starting from $|+\rangle$, the control visits
+$|-\rangle,|-\rangle,|+\rangle$. The final plus outcome signals even parity.
+Algebraically, with $Z=|0\rangle\langle0|-|1\rangle\langle1|$, the promised switch factors as
+$Z^x\otimes VU$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,>=stealth,font=\small,
+ gate/.style={draw=csdeep,fill=csdeep!5,rounded corners=1.5pt,minimum width=9mm,minimum height=7mm},
+ pathlabel/.style={text=csgreen,font=\small}]
+\node at (0,0) {$|+\rangle|\psi\rangle$};
+\draw[csdeep,->] (.84,0) -- (1.22,0) -- (1.22,.69) -- (2.34,.69);
+\draw[csdeep,->] (1.22,0) -- (1.22,-.69) -- (2.34,-.69);
+\node[pathlabel] at (1.78,1.03) {$|0\rangle$};
+\node[pathlabel] at (1.78,-1.03) {$|1\rangle$};
+\foreach \y/\first/\last in {.69/U/V,-.69/V/U}{
+\node[gate] (a) at (2.8,\y) {$\first$};
+\node[gate] (b) at (4.4,\y) {$\last$};
+\draw[csdeep,->] (a.east)--(b.west);
+\draw[csdeep,->] (b.east)--(5.36,\y);
+}
+\node[anchor=west] at (5.36,.69) {$VU|\psi\rangle$};
+\node[anchor=west] at (5.36,-.69) {$(-1)^x VU|\psi\rangle$};
+\draw[csgreen] (8,.69)--(8.18,.69)--(8.18,-.69)--(8,-.69);
+\draw[csgreen,->] (8.18,0)--(8.68,0);
+\node[anchor=west,align=left] at (8.68,0) {$|+\rangle$ if $x=0$\\[3pt]$|-\rangle$ if $x=1$};
+\end{tikzpicture}
+\caption{One switch on a plus control. The rows show coherent branches
+of the same two calls. Factoring out the common probe vector leaves the
+sign on the control. The control can pass directly to the next switch.}
+\label{fig:switch}
+\end{figure}
+
+\subsection{Inputs, memory and readout}
+
+\begin{definition}[Input pair and label]\label{def:pair}
+An \textbf{oracle} is a black box that performs an unknown unitary gate on a
+$d$-dimensional probe. A \textbf{block} is an ordered pair of such boxes. The promised
+alphabet $\mathcal P=\mathcal C\sqcup\mathcal K$ consists of commuting blocks
+(label $0$) and anticommuting blocks (label $1$), with both classes present.
+The order in the pair names the boxes, leaving their call order to the circuit.
+A word $w=b_1\cdots b_m$ contains $m$ blocks and uses $2m$ calls. Positions are
+distinct even if two boxes implement the same gate. Write $\pi(b)$ for a block's
+label and $\pi(w)=\pi(b_1)\cdots\pi(b_m)$ for the word of labels.
+\end{definition}
+
+The alphabet may be infinite. We begin the proof of the parity law on
+finite sets, then extend the worst-case result to arbitrary promises. Anticommuting unitaries require even $d$, since
+$\det(UV)=\det(-VU)=(-1)^d\det(UV)$ and the determinant is nonzero.
+A \textbf{language} $L$ is a set of binary strings. On physical word $w$, the required answer
+is YES exactly when $\pi(w)\in L$. This requirement covers \emph{every} choice of physical
+representatives of the letters.
+
+To describe a machine that ignores $P$, we use the \textbf{partial trace}
+$\mathrm{Tr}_P$. On a product $B\otimes C$ with $C$ on $P$ it returns
+$B\,\mathrm{Tr}(C)$, and the rule extends by linearity. Throughout, named registers
+specify which factors an operator acts on, even if we regroup them for convenience.
+The reduced state gives all probabilities for measurements on the remaining registers.
+For example, tracing out the probe just after the switch on $|+\rangle\otimes|\psi\rangle$
+leaves $|+\rangle\langle+|$ or $|-\rangle\langle-|$.
+
+A \textbf{quantum channel}, also called a completely positive trace-preserving (CPTP) map, allows
+unitary evolution, measurement with the result stored or discarded, and the preparation of a fresh
+state. It has the form $\mathcal E(\rho)=\sum_j K_j\rho K_j^\dagger$ with $\sum_jK_j^\dagger K_j=I$.
+These $K_j$ are its \emph{Kraus operators}. The sum condition preserves trace. The same formula
+with $K_j\otimes I$ preserves positivity even on a larger register entangled with the input,
+which is the meaning of complete positivity.
+
+\begin{definition}[Causal-switch quantum automaton]\label{def:csqa}
+Besides $G$ and $P$, a CSQA has a finite auxiliary register $Q$. The memory consists
+of these three registers. It starts in a fixed state $\rho_0$. For each block the
+machine performs the switch on $G,P$, then applies the same update once. At the end
+it performs a fixed yes/no measurement, directly on $\rho_0$ for the empty word.
+The register dimensions, update and measurement are independent of the word length.
+Write $\mathcal W$ for the fixed quantum channel applied after the switch.
+On the full space $G\otimes P\otimes Q$, put $S_b=S(U,V)\otimes I_Q$ for $b=(U,V)$. If the
+word is $b_1\cdots b_m$, the state recurrence and acceptance probability are
+\[
+ \rho_j=\mathcal W(S_{b_j}\rho_{j-1}S_{b_j}^\dagger)\quad(1\le j\le m),
+ \qquad P_{\rm acc}(b_1\cdots b_m)=\mathrm{Tr}(E\rho_m).
+\]
+Here $E$ is the fixed acceptance effect. Any measurement outcome used later must be
+stored in the memory. In particular, the machine has no external record of earlier
+blocks.
+\end{definition}
+
+Recognition with \textbf{margin} $\delta>0$ means acceptance at least $1/2+\delta$ on every YES
+input and at most $1/2-\delta$ on every NO input, uniformly over all lengths. Equivalently, the
+worst-case error is at most $1/2-\delta$. Zero error means $\delta=1/2$.
+
+We distinguish the update rule from the registers that it can access.
+\begin{itemize}
+\item In a \textbf{reset-free} machine, the update has the form $\mathcal W(\rho)=W\rho W^\dagger$
+for a unitary $W$, so it can be inverted.
+\item A \textbf{probe-decoupled} machine applies its update and reads its answer only on $G,Q$. A
+\textbf{full-space} machine may also act on and measure $P$. Probe decoupling still allows the update to
+couple $G$ and $Q$ to each other.
+\item A \textbf{classical-memory} machine can read each label exactly by preparing $G$ in
+$|+\rangle$ and measuring it in the plus/minus basis after the switch. Between blocks it retains
+only a classical state, updated by a fixed stochastic rule for that label. We count all its
+joint classical states, including a retained control bit.
+\end{itemize}
+
+A probe-decoupled machine admits a useful description as an ordinary two-letter automaton.
+On the reduced memory $G\otimes Q$, put $F=Z_G\otimes I_Q$. The factorization
+$S(U,V)=Z_G^x\otimes VU$ gives the transition
+\begin{equation}\label{eq:reduced}
+ \rho\longmapsto \mathcal W_{GQ}(F^x\rho F^x).
+\end{equation}
+Here $\mathcal W_{GQ}$ is the update restricted to these two registers. For a unitary update the two
+letter matrices are $W$ and $WF$. A unitary on the discarded probe leaves the partial trace
+unchanged. Thus the rule also holds for an initially correlated probe. With full probe access
+the product $VU$ can carry additional information about the physical pair.
+
+The sign promise also has a converse. Suppose one wants a single fixed
+measurement to recover a label for \emph{every} incoming probe state,
+without ever accessing the outgoing probe. The two orders must then
+differ by one fixed phase on one class and by its negative on the other.
+Appendix~\ref{sec:unknown-probe} proves this claim and gives the corresponding
+condition when the probe can be measured jointly with the control.
+
+\begin{definition}[Classical control of causal order]\label{def:qccc}
+For each length $m$ we allow a separate circuit and
+arbitrary finite quantum memory. All $2m$ boxes, also called \emph{slots}, are
+available from the start. The circuit calls each one once. A randomized fixed-order
+circuit draws a permutation of the slots before the first call. Its outcome
+probabilities are weighted averages of those for the individual orders, called a
+\emph{convex mixture}. A QC-CC circuit may instead use measurement outcomes to
+select the next unused slot. It can perform arbitrary quantum operations between calls.
+For one block, the first choice fixes the order of both calls. For several blocks,
+the circuit may interleave calls from different pairs. The CSQA always finishes
+one pair before starting the next.
+\end{definition}
+
+\section{Parity under adaptive interleaving}\label{sec:parity}
+
+In this section we give the competing circuit every box at the start.
+Its task is to output the sum of the hidden labels modulo two, also called
+their XOR. We first specify the class of inputs for which the result holds.
+
+\begin{definition}[Labelled block of channels]\label{def:block}
+A block has a finite nonempty set of named slots. Each slot $k$ has fixed
+finite-dimensional input and output spaces $k_I,k_O$. A physical input
+$c$ from a known nonempty finite set $\mathcal P$ specifies a channel for each slot
+and has a label $\pi(c)\in\{0,1\}$. The boxes implement these channels
+separately, without shared internal memory. A tester uses each slot exactly
+once and reports one bit. We allow QC-CC testers as in Definition~\ref{def:qccc},
+now with any finite positive number of slots per block. No two slots
+share internal memory, even across blocks. The tester itself may
+carry arbitrary finite quantum memory from one call to the next.
+\end{definition}
+
+The pairing of two unitaries is one example. Another is a block of three
+channels labelled by whether at least two of them erase their input and
+return a prescribed state. The promise can relate slots within a block.
+Across blocks, every combination of physical inputs is allowed.
+A strategy may call the first slot of one block, use its output when
+calling a different block, then return to the first block.
+
+\subsection{The optimal guarantee}
+
+For a one-block tester $T$ let $s(T,c)$ be the probability of reporting
+$\pi(c)$ correctly. A \emph{prior} $\mu$ is a probability distribution on
+physical inputs. Two natural quantities are
+\begin{equation}\label{eq:one-values}
+ q(\mu)=\max_T\sum_{c\in\mathcal P}\mu(c)s(T,c),\qquad
+ p^*=\max_T\min_{c\in\mathcal P}s(T,c).
+\end{equation}
+The first is the \textbf{Bayes value}, the best success on average for the given prior.
+The second is the \textbf{minimax value}, the best success guaranteed on every input. A fair
+coin gives $p^*\ge1/2$. For any prior $p^*\le q(\mu)$ because an average is at least the
+smallest entry. A prior attaining $q(\mu)=p^*$ is called \emph{least favorable}.
+
+The distinction matters even with two possible orders. For a known prior, a coin
+toss between two strategies averages their scores and cannot beat the better one.
+For a worst-case guarantee, randomization can help if the two strategies make
+mistakes on different inputs.
+
+\begin{theorem}[Exact parity law]\label{thm:xor}
+Let $m\ge1$ labelled blocks have disjoint slots. Write $p_j^*$ for the
+optimal worst-case success on block $j$. When all combinations of their
+inputs are allowed, the optimal worst-case parity success is
+\begin{equation}\label{eq:parity}
+           P^*_m=\frac{1+\prod_{j=1}^m(2p_j^*-1)}{2}.
+\end{equation}
+For independent input draws with priors $\mu_j$, the optimal average
+success is the same expression with $q_j(\mu_j)$ in place of $p_j^*$.
+Independent optimal tests followed by XOR attain both optima, using
+the appropriate one-block tests in each case.
+\end{theorem}
+
+Only the average statement asks for a distribution on the inputs. In
+the worst-case statement an adversary can choose the whole word.
+In particular, no balance between zero and one labels or symmetry between
+slots is required.
+
+\paragraph*{A two-slot example.}
+A block contains two bits $a,b$ and has label $a\oplus b$. Box $A$
+outputs $a$. Box $B$ outputs $b$ with probability $1/2$ and an
+erasure symbol with probability $1/2$. These are channels with trivial
+inputs and mutually orthogonal states for the possible symbols.
+Reading both outputs and tossing a fair coin on erasure succeeds with
+probability $3/4$ on every input. For the matching upper bound, choose
+$a,b$ independently and uniformly. On erasure the outputs contain no
+information about $b$, so the label remains a fair bit even given $a$.
+Thus $p^*=3/4$. For two such blocks Theorem~\ref{thm:xor} gives the
+$5/8$ of Section~\ref{sec:question}, even if a circuit looks for
+erasures in both blocks before calling either $A$ box.
+
+\paragraph*{Proof strategy.}
+We begin with a fixed distribution of inputs.
+Replace the search for the best circuit by a search for upper bounds
+that are valid after every partial list of calls. If we can multiply
+these bounds even when blocks are unfinished, no interleaving can
+beat independent tests. Finally, a suitably chosen distribution will
+turn this average bound into a guarantee against arbitrary words.
+
+\subsection{From gate calls to matrices}
+
+We want one matrix for the unknown gates and another for the tester, so their
+matrix product has trace equal to an outcome probability. We call the map
+$(B,C)\mapsto\mathrm{Tr}(BC)$ the \emph{trace pairing}. Call the slots of a pair $A$ and $B$. The four spaces $A_I,A_O,B_I,B_O$ are the respective
+input and output of each gate. Represent a gate $U$ by the vector $|U\rangle\!\rangle=\sum_i |i\rangle\otimes U|i\rangle$ and the
+positive matrix $C_U=|U\rangle\!\rangle\langle\!\langle U|$, its \textbf{Choi matrix}. For the
+identity on a qubit the vector is $|00\rangle+|11\rangle$. Tracing out the output of $C_U$ gives
+$I$ because the columns of $U$ are orthonormal. The vector is deliberately unnormalized so this
+identity has no dimension factor.
+
+For $c=(U,V)$ put $J_c=(C_U\otimes C_V)^{\mathsf T}$ with wires ordered $A_I,A_O,B_I,B_O$. The
+superscript $\mathsf T$ means ordinary transpose in the chosen bases. For one slot the reason
+for this convention can be checked directly. Prepare $\rho$, call $U$ and measure $E$. Expanding
+the Choi vector gives
+\[
+ \mathrm{Tr}\big[(\rho\otimes E^{\mathsf T})C_U^{\mathsf T}\big]
+ =\mathrm{Tr}(E U\rho U^\dagger).
+\]
+For two slots the analogous probability of outcome $x$ is $\mathrm{Tr}(T_xJ_c)$, where the
+positive matrices $T_0,T_1$ describe the tester.
+We will use this formula to turn matrix inequalities into bounds on success.
+
+The key observation is that if $X\succeq Y$ and $T\succeq0$, then
+$\mathrm{Tr}(TX)\ge\mathrm{Tr}(TY)$. In an eigenbasis of $T$, the difference
+is a sum of products of nonnegative eigenvalues of $T$ and nonnegative
+diagonal entries of $X-Y$.
+
+Write $(a,b)$ for either order of the two slot names. The fixed-order tester theorem of
+Chiribella, D'Ariano and Perinotti~\cite[Lemma~8, Eq.~(67) and Theorem~11]{chiribella2009}
+states that $T_0,T_1\succeq0$ describe a physical tester in that order if and only if there are
+positive matrices $\Xi$ on $a_I,a_O,b_I$ and $\xi$ on $a_I$ satisfying
+\begin{equation}\label{eq:tester}
+T_0+T_1=\Xi\otimes I_{b_O},\qquad \mathrm{Tr}_{b_I}\Xi=\xi\otimes I_{a_O},\qquad \mathrm{Tr}\xi=1.
+\end{equation}
+
+For order $A,B$, $\xi$ describes the input to $A$ and $\Xi$ additionally describes
+the part of the circuit that processes $A$'s output and prepares the input to $B$.
+For order $B,A$ the roles are reversed.
+For example, consider the total probability of the two outcomes. We use
+$\mathrm{Tr}[(R\otimes I)S]=\mathrm{Tr}[R\,\mathrm{Tr}_{\rm last}(S)]$, which
+follows by checking a product matrix $S$ and extending by linearity. In order
+$A,B$, tracing out the later gate first gives
+\[
+\begin{aligned}
+ \mathrm{Tr}[(T_0+T_1)J_c]
+ &=\mathrm{Tr}[\Xi(C_U^{\mathsf T}\otimes I_{B_I})]\\
+ &=\mathrm{Tr}[(\xi\otimes I_{A_O})C_U^{\mathsf T}]
+ =\mathrm{Tr}\xi=1 .
+\end{aligned}
+\]
+The first and last steps use the fact that tracing a gate's output leaves the
+identity on its input. The middle step uses the second equality in~\eqref{eq:tester}.
+
+For a general channel $\mathcal E$ with Kraus operators $K_i$, set
+$C_{\mathcal E}=\sum_i |K_i\rangle\!\rangle\langle\!\langle K_i|$,
+using the same vector formula for rectangular matrices. The trace over
+the output again gives the identity since $\sum_i K_i^\dagger K_i=I$.
+In a block take $J_c$ to be the tensor product of the transposed Choi
+matrices of its slots. All the probability formulas extend by linearity.
+For a word $w=(c_1,\ldots,c_m)$ of physical inputs set
+$J_w=J_{c_1}\otimes\cdots\otimes J_{c_m}$. This tensor product specifies
+which channel occupies each slot. It imposes no order on the calls.
+Throughout, equally named wires are matched by permuting tensor factors.
+
+\subsection{Following a choice of calls}
+
+If there are $N$ slots in total, a \textbf{history} is a list of the distinct slots called so far, in the order they were called.
+Write $\tau=(k_1,\ldots,k_j)$ for a prefix of length $j$ and $\eta$ for a complete history of
+all $N$ slots. A QC-CC circuit may choose its next slot from previous measurement outcomes.
+Several sequences of outcomes can lead to the same history. Their contributions add because the
+choice of order is classical.
+For an answer $y$ and a complete history $\eta$, the matrix $T_{y,\eta}$ records
+the \emph{joint} probability
+\[
+ \Pr_T(y,\eta\mid w)=\mathrm{Tr}(T_{y,\eta}J_w).
+\]
+It includes the probability of reaching $\eta$, which can itself depend on $w$.
+Conditioning on $\eta$ would lose that weight. Summing over $\eta$ gives the outcome
+effect $T_y$ for the whole circuit.
+
+\begin{definition}[Tester matrices]\label{def:histories}
+A tester has positive pieces with $T_y=\sum_\eta T_{y,\eta}$. It has positive
+matrices $H_\tau$ for nonempty histories, acting on the earlier input-output pairs and the input
+of the last slot. For a history $\tau$, let $\tau k$ denote its extension by an unused slot
+$k$. With $r$ denoting the last slot of the history on the right, the normalization identities are
+\begin{equation}\label{eq:histories}
+\begin{aligned}
+T_{0,\eta}+T_{1,\eta}&=H_\eta\otimes I_{r_O} &&\text{(complete history)},\\
+\sum_{k\notin\tau}\mathrm{Tr}_{k_I}H_{\tau k}&=H_\tau\otimes I_{r_O} &&\text{(nonempty, incomplete history)},\\
+\sum_k\mathrm{Tr}_{k_I}H_k&=1 &&\text{(initial choice)} .
+\end{aligned}
+\end{equation}
+\end{definition}
+
+The middle equality sums over
+\textbf{all possible next calls}. It is the matrix form of summing branch probabilities to recover
+their parent's probability.
+These equalities characterize the allowed circuits in both directions.
+Take one-dimensional external input and output in Wechs et al.~\cite{wechs2021}
+and retain the bit $y$ as the classical outcome. Proposition~13 decomposes each
+outcome matrix into positive matrices for complete histories, denoted here by
+$T_{y,\eta}$. Summing these over $y$ for a fixed history gives the terminal
+matrix in Proposition~5. Its Eq.~(31) gives the three displayed identities with
+the prefix matrices denoted here by $H_\tau$. The trace over the external
+output is trivial because that output is one-dimensional.
+Conversely, Proposition~13 realizes every such family as a physical
+QC-CC circuit. Thus optimizing over these matrices includes precisely
+the strategies allowed here, with arbitrary finite quantum memory.
+
+To compare this description with a fixed-order tester, take just one pair and
+suppose $A$ is always first. There is only one possible history at either depth.
+Putting $H_A=\xi$ and $H_{AB}=\Xi$ in~\eqref{eq:histories} recovers~\eqref{eq:tester}.
+With several possible next calls, the middle equality holds only after their
+contributions have been added. This sum is where adaptivity enters the proof.
+
+\subsection{An upper bound for every history}
+
+For a Hermitian matrix $X$ on the slot wires, define the optimal signed score
+\[
+  \beta(X)=\max_T\tr[(T_0-T_1)X].
+\]
+Exchanging the outcomes shows $\beta(X)\ge0$. This quantity is a
+success bias when we take the difference between the two weighted classes,
+\[
+ \Omega_x=\sum_{\pi(c)=x}\mu(c)J_c,\qquad
+ \Delta=\Omega_0-\Omega_1,\qquad M=\Omega_0+\Omega_1 .
+\]
+Indeed each physical input contributes its probability times the
+difference between correct and incorrect answer probabilities. Thus
+$\beta(\Delta)=2q(\mu)-1$. For $M$, always answering zero attains
+$\beta(M)=1$, since the two outcome probabilities sum to one.
+
+The maximization has a linear objective, linear equalities and positive
+matrix variables. Such an optimization is a \emph{semidefinite program}.
+Its dual assigns a matrix to each history, including a scalar at the
+empty history. The scalar certifies an upper bound on the score.
+
+\begin{lemma}[History certificates]\label{lem:certificate}
+The value $\beta(X)$ is the least real number $b$ for which Hermitian
+matrices $Y_\tau$ exist on all input and output wires in $\tau$, with
+$Y_\emptyset=b$ and
+\begin{equation}\label{eq:dual}
+\begin{aligned}
+ Y_\eta&\succeq X,\qquad Y_\eta\succeq-X
+    &&\text{for every complete history }\eta,\\
+ \tr_{k_O}Y_{\tau k}&=Y_\tau\otimes I_{k_I}
+    &&\text{for every unused slot }k .
+\end{aligned}
+\end{equation}
+The second equality includes $\tau=\emptyset$. At the first call
+it reads $\tr_{k_O}Y_{(k)}=bI_{k_I}$ for every possible choice of $k$.
+\end{lemma}
+\begin{proof}
+We derive the bound first. Take the objective
+$\sum_{\eta,y}(-1)^y\tr(T_{y,\eta}X)$.
+For each equality of~\eqref{eq:histories}, subtract the left side from
+the right. Multiply the differences by $Y_\eta,Y_\tau,b$, respectively,
+take traces of the matrix products, and add them to the objective.
+On a tester all additions are zero. Regrouping gives
+\[
+\begin{aligned}
+ b&+\sum_{\eta,y}\tr\!\left[T_{y,\eta}\big((-1)^yX-Y_\eta\big)\right]\\
+  &+\sum_{\tau,k\notin\tau}
+       \tr\!\left[H_{\tau k}
+       \big(\tr_{k_O}Y_{\tau k}-Y_\tau\otimes I_{k_I}\big)\right].
+\end{aligned}
+\]
+The second sum includes the empty prefix. For instance, each
+$H_{\tau k}$ occurs in two constraints. Pairing $H_{\tau k}\otimes I_{k_O}$
+with $Y_{\tau k}$ gives the partial trace in its coefficient.
+Pairing $\tr_{k_I}H_{\tau k}$ with the parent gives the identity factor. With~\eqref{eq:dual} the first
+sum is nonpositive and the second vanishes. This proves the upper bound.
+
+To see why the best bound is sharp, temporarily regard the $H$ matrices
+as free Hermitian variables. Their positivity already follows by backward
+induction in~\eqref{eq:histories}, starting with the positive terminal
+pieces. For the last display to have a finite supremum when the equalities
+are removed, every coefficient of a free matrix must vanish, and every
+coefficient of a positive piece must be negative semidefinite. Otherwise
+scaling a suitable matrix makes the expression arbitrarily large.
+These are exactly the dual constraints~\eqref{eq:dual}.
+
+The feasible set is compact. It is closed, and taking traces from the root
+bounds every child trace by its parent's trace times the dimension of
+the parent's last output. The terminal pieces are bounded in the same way.
+There is also a strictly feasible tester. Set $d_k=\dim k_I$ and take
+\[
+ H_\tau=\frac{(N-|\tau|)!}{N!\prod_{i\in\tau}d_i}\,I,\qquad
+ T_{y,\eta}=\frac{1}{2N!\prod_i d_i}\,I .
+\]
+Tracing the next input cancels $d_k$ and there are $N-|\tau|$ possible
+children. The other equalities follow directly. All terminal pieces are
+positive definite. Slater's theorem~\cite[Section~5.2.3]{boyd2004} therefore
+gives equality of the optimal values and attainment in the dual.
+\end{proof}
+
+\subsection{Multiplying the bounds}
+
+\begin{lemma}[Product identity]\label{lem:product-bias}
+For Hermitian matrices $X_1,\ldots,X_m$ on disjoint blocks of slots,
+\[
+ \beta(X_1\otimes\cdots\otimes X_m)=\prod_{j=1}^m\beta(X_j).
+\]
+On the left the tester may interleave all calls adaptively.
+\end{lemma}
+\begin{proof}
+Run the optimal local testers separately and XOR their answers. Expanding
+the even and odd sums gives the difference of the two resulting effects as
+$\bigotimes_j(T^{(j)}_0-T^{(j)}_1)$. The trace pairing factors, proving
+the lower bound.
+
+For the upper bound, choose optimal certificates $Y^{(j)}$ from
+Lemma~\ref{lem:certificate}, with $Y^{(j)}_\emptyset=\beta(X_j)$.
+From a global history $\tau$, erase all calls outside block $j$ to
+obtain its local history $\tau|_j$. Set
+\begin{equation}\label{eq:product-bound}
+                 Z_\tau=\bigotimes_jY^{(j)}_{\tau|_j}.
+\end{equation}
+Even if a block is left unfinished for many steps, its factor stays
+unchanged until it is used again (Fig.~\ref{fig:history}). Appending
+slot $k$ changes only the factor of its own block. The trace rule there
+implies $\tr_{k_O}Z_{\tau k}=Z_\tau\otimes I_{k_I}$ globally.
+
+At a complete history we must check both signs. If $A\succeq\pm B$ and
+$C\succeq\pm D$, where each expression denotes two inequalities, then
+\[
+ A\otimes C\pm B\otimes D
+ =\tfrac12\big[(A+B)\otimes(C\pm D)+(A-B)\otimes(C\mp D)\big]\succeq0 .
+\]
+Both products on the right are positive since their factors are positive.
+Induction gives $Z_\eta\succeq\pm\bigotimes_j X_j$ at every leaf $\eta$.
+This is a feasible certificate for the joint problem. Its root value is
+$\prod_j\beta(X_j)$, proving the upper bound.
+\end{proof}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,>=stealth,font=\small,
+ hist/.style={draw=csdeep,rounded corners=2pt,align=center,inner sep=5pt,fill=csdeep!3},
+ line/.style={->,draw=csdeep,thick},call/.style={fill=white,inner sep=2pt,font=\footnotesize}]
+\node[hist] (start) at (0,0) {No calls\\[2pt]$\beta_1\beta_2$};
+\node[hist] (one) at (0,-1.7)
+   {$A_1$\\[2pt]$\textcolor{csgreen}{Y^{(1)}_{A_1}}\ \beta_2$};
+\node[hist] (both) at (0,-3.5)
+   {$A_1,B_2$\\[2pt]$Y^{(1)}_{A_1}\otimes\textcolor{csgreen}{Y^{(2)}_{B_2}}$};
+\node[hist] (a) at (-3,-5.4)
+   {$A_1,B_2,B_1$\\[2pt]$\textcolor{csgreen}{Y^{(1)}_{A_1 B_1}}\otimes Y^{(2)}_{B_2}$};
+\node[hist] (b) at (3,-5.4)
+   {$A_1,B_2,A_2$\\[2pt]$Y^{(1)}_{A_1}\otimes\textcolor{csgreen}{Y^{(2)}_{B_2 A_2}}$};
+\draw[line] (start)--(one);
+\draw[line] (one)--(both);
+\draw[line] (both)-- node[call,above left]{finish pair 1} (a);
+\draw[line] (both)-- node[call,above right]{finish pair 2} (b);
+\draw[dashed,csdeep] (start.east)--++(1.05,0) node[right,font=\footnotesize]{three other first calls};
+\draw[dashed,csdeep] (one.east)--++(1.05,0) node[right,font=\footnotesize]{two other next calls};
+\end{tikzpicture}
+\caption{Part of the history tree for two pairs, with $\beta_j=\beta(X_j)$.
+After $A_1,B_2$ both pairs are open. Either next choice changes just one
+factor, shown in green. Tracing its last output recovers the parent
+matrix tensored with the identity on the new input.}
+\label{fig:history}
+\end{figure}
+
+\subsection{From averages to arbitrary words}
+
+\begin{proof}[Proof of Theorem~\ref{thm:xor}]
+For two blocks, subtract the prior-weighted matrix of odd inputs from
+that of even inputs. Independence gives
+\[
+\begin{aligned}
+ &\Omega^{(1)}_0\otimes\Omega^{(2)}_0+
+  \Omega^{(1)}_1\otimes\Omega^{(2)}_1
+ -\Omega^{(1)}_0\otimes\Omega^{(2)}_1-
+  \Omega^{(1)}_1\otimes\Omega^{(2)}_0\\
+ &=\Delta_1\otimes\Delta_2 .
+\end{aligned}
+\]
+For $m$ blocks the expansion of $\bigotimes_j\Delta_j$ assigns a minus
+sign exactly to the odd strings. Lemma~\ref{lem:product-bias} gives
+the optimal average bias $\prod_j(2q_j(\mu_j)-1)$.
+
+For the worst case, first find a least-favorable prior in each block.
+For a single block let $S$ contain all vectors of tester success probabilities,
+one coordinate per physical input. The set is convex by randomization and
+compact as the continuous image of the feasible set in the proof of
+Lemma~\ref{lem:certificate}.
+
+By the definition of $p^*$, $S$ is disjoint from the open convex set of vectors
+whose coordinates all exceed $p^*$. The separating hyperplane theorem for
+disjoint convex sets, one open~\cite[Section~2.5.1]{boyd2004}, gives a nonzero
+vector $u$ with
+\[
+ \max_{s\in S}u\cdot s\ \le\ \inf_{z:\ z_c>p^*\ \mathrm{for\ all}\ c}u\cdot z .
+\]
+If any $u_c$ were negative, sending $z_c$ to $+\infty$ would give an infimum of
+$-\infty$. Thus $u\ge0$. Scale $u$ to sum to one. The infimum becomes $p^*$,
+so $q(u)\le p^*$. By~\eqref{eq:one-values} the reverse inequality holds as well.
+
+Take the product of these least-favorable priors. Every joint tester's
+worst-case success is bounded above by its average on that product
+distribution. The average formula now gives the right side of~\eqref{eq:parity}.
+
+Conversely, fix any input word. Run independent optimal worst-case testers
+on its blocks. Each local score has mean at least $2p_j^*-1\ge0$. The
+parity score is their product, including when two mistakes cancel. The
+scores are independent on this fixed word, so the expected product is at
+least $\prod_j(2p_j^*-1)$. This proves attainment.
+\end{proof}
+
+\begin{corollary}[Arbitrary input promises]\label{cor:infinite}
+For worst-case success Theorem~\ref{thm:xor} also holds when the
+physical inputs to each block form an arbitrary nonempty set. The
+number of slots and their dimensions stay fixed. Replace each
+minimum over inputs by an infimum.
+\end{corollary}
+\begin{proof}
+For one block, the set of testers attaining success at least $t$
+on every input is closed. Indeed, it is the intersection of the
+closed sets defined by the individual inputs. Compactness of the
+tester set therefore gives an optimal tester, by taking a convergent
+subsequence of testers approaching the supremum. Independent optimal
+testers give the lower bound as in the finite case.
+
+For an upper bound fix $\varepsilon>0$. For every tester on block $j$
+there is an input on which it succeeds with probability less than
+$p_j^*+\varepsilon$. For each input, the set of testers it exposes
+in this way is open in the tester set by continuity. Finitely many
+such sets still cover the compact tester set. Restrict block $j$ to
+the corresponding finite list of inputs. Its new optimum lies between
+$p_j^*$ and $p_j^*+\varepsilon$. Restricting every block can only
+increase the joint optimum. Apply the finite theorem and let
+$\varepsilon$ decrease to zero.
+\end{proof}
+
+This extension uses no prior on an infinite input set. In particular
+it does not require that a worst input exist for every tester.
+
+A related question starts with a network specified by the probabilities it assigns
+to local operations. Which such networks can be realized by a circuit that chooses
+its next call classically? For two recent characterizations see Wei and
+Pang~\cite{wei2026} and Wechs, Abbott and Branciard~\cite{wechs2026}.
+
+\section{Consequences for streams of hidden bits}\label{sec:consequences}
+
+\subsection{An alphabet where the advantage is strict}\label{sub:strict}
+
+One must still show that some alphabet has $p^*<1$. As Araújo et
+al.~\cite[footnote~8 of the preprint]{araujo2015witness} observe, on
+$I,X,Y,Z$ each gate can be identified perfectly. Apply it to half of
+$(|00\rangle+|11\rangle)/\sqrt2$. The four possible output vectors
+are orthogonal since the inner product for gates $U,V$ is
+$\tr(U^\dagger V)/2$. Even a prescribed order thus suffices.
+
+Write $\sigma_0=I,\sigma_1=X,\sigma_2=Y,\sigma_3=Z$. For a real
+three-dimensional vector $n$ put $\sigma_n=\sum_{a=1}^3 n_a\sigma_a$.
+Direct multiplication gives
+\[
+  \sigma_n\sigma_m=(n\cdot m)I+i\sigma_{n\times m}.
+\]
+Thus unit axes define gates and perpendicular axes anticommute.
+Add $(\sigma_a\pm\sigma_b)/\sqrt2$ for $1\le a<b\le3$ to the four
+original gates. Write $\Tpair$ for all 52 ordered promised pairs
+on these ten gates and $\Qpair$ for all
+promised pairs of qubit unitaries.
+
+The one-pair bound $p^*<1$ is known for both alphabets.
+Chiribella~\cite[Eqs.~(7)--(8) and the ensuing proof]{chiribella2012switch}
+exhibited two channels that no fixed-order circuit can distinguish
+perfectly with one call per gate. As Araújo et al.~\cite[Eq.~(82) and
+footnote~9 of the preprint]{araujo2015witness} explain, these channels
+are averages over commuting and anticommuting qubit pairs, respectively.
+By linearity, a perfect test on $\Qpair$ would distinguish the two
+averages as well.
+
+For the same ten gates used here, Araújo et al.~\cite[Eqs.~(85)--(87) of the preprint]{araujo2015witness}
+computed a numerical upper bound of about $0.8690$ on the weighted
+average success. The minimum over inputs cannot exceed that average.
+We give a short direct proof of $p^*<1$ so that the parity separation
+does not depend on a numerical calculation.
+
+\begin{proposition}\label{prop:strict}
+On $\Tpair$, and hence on $\Qpair$, the optimal worst-case one-pair success
+with classical control of order is strictly less than one.
+\end{proposition}
+\begin{proof}
+A perfect mixture would be perfect in each order of positive
+weight. By exchanging the gate names we need only rule out order
+$A,B$. In a single slot use the four orthonormal vectors
+\[
+  |a\rangle=\frac{1}{\sqrt2}\sum_{j=0}^1 |j\rangle\otimes
+                      \overline{\sigma_a}|j\rangle .
+\]
+They are the normalized conjugate Choi vectors from the convention
+of Section~\ref{sec:parity}. For an ordered pair write
+$|ab\rangle=|a\rangle\otimes|b\rangle$. Put $N=T_0+T_1$.
+Normalization gives $\langle ab|N|ab\rangle=1/4$, since its input
+matrix is $4|ab\rangle\langle ab|$. In a perfect test, two vectors
+with opposite labels must have zero matrix element between them
+under $N$. Indeed each positive effect kills the vector on which
+its answer would be wrong.
+
+Take three distinct indices $a,b,c$ from $\{1,2,3\}$. The pair
+$|ab\rangle$ anticommutes. Two copies of the gate
+$(\sigma_a+\sigma_b)/\sqrt2$ commute. Their vector is
+$(|aa\rangle+|ab\rangle+|ba\rangle+|bb\rangle)/2$.
+The $aa$ and $bb$ terms already have zero matrix element with
+$ab$. Thus $\langle ab|N|ba\rangle=-1/4$.
+
+But $N=\Xi\otimes I_{B_O}$ by~\eqref{eq:tester}. On the second
+slot $\tr_O(|a\rangle\langle b|)=\sigma_a\sigma_b/2
+=\pm i\sigma_c/2$, while $\tr_O(|c\rangle\langle0|)=\sigma_c/2$.
+It follows by tracing the last output that
+\[
+ \langle ab|N|ba\rangle=\pm i\langle a0|N|bc\rangle=0 .
+\]
+The last equality uses the opposite labels of $a0$ and $bc$.
+This contradiction rules out perfection. The optimum is attained
+by compactness, so there is a strictly positive gap.
+\end{proof}
+
+\paragraph*{An explicit error bound.}
+The same calculation gives a conservative bound on the gap.
+First fix the order $A,B$ and let $\epsilon$ be the maximum error on
+$\Tpair$. For the normalized pair vectors in the proof write
+$[u,v]=4\langle u|N|v\rangle$, so $[u,u]=1$. If $u$ and $v$ have
+opposite labels, then
+\[
+ |[u,v]|\le
+ \sum_{x=0}^1\sqrt{4\langle u|T_x|u\rangle}
+               \sqrt{4\langle v|T_x|v\rangle}
+ \le 2\sqrt{\epsilon}.
+\]
+The first inequality is Cauchy--Schwarz for the positive matrices
+$T_x$. In each product one probability is an error and the other
+is at most one.
+
+Let $w=(|aa\rangle+|ab\rangle+|ba\rangle+|bb\rangle)/2$ be the
+commuting input used above. The partial trace identity still gives
+$|[ab,ba]|=|[a0,bc]|$. Expanding $2[ab,w]$ now yields
+\[
+ 1\le 2|[ab,w]|+|[ab,aa]|+|[ab,bb]|+|[a0,bc]|
+       \le 10\sqrt{\epsilon}.
+\]
+Thus some input has error at least $1/100$. The reverse order has
+the same bound by exchange of the gates. In any classical mixture,
+group the circuits by their first call. One order has probability
+at least $1/2$. The conditional tester for that order has an input
+with error at least $1/100$, so the mixture errs on that input with
+probability at least $1/200$. Hence $p^*\le199/200$ on $\Tpair$ and
+on its superset $\Qpair$.
+
+\subsection{One extra call at specified positions}
+
+Suppose a specified set of $e$ positions among $m$ pairs each receives
+a third box implementing a second copy of its $U$ gate. This is a new
+input promise with three slots at those positions. Their one-block bias
+is one by the controlled routing construction in Section~\ref{sec:question}.
+For the remaining pairs let $p^*$ be the common one-pair optimum.
+Theorem~\ref{thm:xor} therefore gives the exact guarantee
+\[
+             \frac{1+(2p^*-1)^{m-e}}2 ,
+\]
+where the empty product equals one. For an infinite alphabet use
+Corollary~\ref{cor:infinite}. In particular
+$3m$ calls suffice for perfect parity in a fixed order. Here the locations
+of the extra boxes are given before any calls are made.
+
+\subsection{Noise on the control}
+
+We now compare the simplest switch protocol with the best noiseless QC-CC
+circuit. A phase flip applies $Z_G$, which exchanges the plus and minus states.
+Random phase flips reduce the off-diagonal entries of the control state, where
+the relative sign is stored. This effect is called dephasing.
+
+\begin{corollary}[Independent control flips]\label{cor:dephasing}
+
+Consider any promised pair alphabet with the sign promise, and let $p^*$ be its one-pair optimum. Prepare $G$ in $|+\rangle$, take $W=I$, and read parity by the final plus/minus measurement.
+Suppose the only noise is a flip $Z_G$ independently after each switch with probability
+$\lambda\in[0,1/2]$. Averaging over the flip gives the dephasing channel
+$\rho\mapsto(1-\lambda)\rho+\lambda Z_G\rho Z_G$ on the control. It multiplies the
+off-diagonal entries by $1-2\lambda$. At every length $m\ge1$ this protocol has success
+\[
+\frac{1+(1-2\lambda)^m}{2}.
+\]
+
+Its worst-case success strictly exceeds that of optimal noiseless QC-CC at every positive length
+exactly when $\lambda<1-p^*$.
+\end{corollary}
+\begin{proof}
+Each flip toggles the accumulated answer. The final readout is correct exactly when an even
+number of flips occurred. Each flip contributes a random sign
+of mean $1-2\lambda$, so the mean product is $(1-2\lambda)^m$. By Theorem~\ref{thm:xor} and Corollary~\ref{cor:infinite} the
+competitor's bias is $(2p^*-1)^m$. Both bases are nonnegative. The switch bias exceeds the circuit bias
+precisely when $\lambda<1-p^*$, with equality at the threshold.
+\end{proof}
+
+\textbf{Finite lengths and uniform recognition.}
+A strict advantage at every finite length need not give a uniform positive margin.
+For any fixed $0<\lambda\le1/2$ the margin of this protocol is
+$(1-2\lambda)^m/2$, which tends to zero as $m$ grows. The threshold compares this
+specific protocol with QC-CC. It places no upper bound on what other noisy CSQAs
+might achieve.
+
+\paragraph*{A guaranteed noise range.}
+On either $\Tpair$ or $\Qpair$, Section~\ref{sub:strict} gives
+$2p^*-1\le99/100$. Thus even without knowing the exact one-pair
+optimum we obtain
+\[
+    P_m^*\le\frac{1+(99/100)^m}{2}.
+\]
+For example, at $m=500$ the right-hand side is below $0.504$.
+Corollary~\ref{cor:dephasing} guarantees a strict advantage at every
+positive length whenever $\lambda<1/200$. This sufficient condition
+is conservative. The exact threshold remains $1-p^*$.
+
+\subsection{Correlations with other Boolean functions}
+
+For a set $S\subseteq\{1,\ldots,m\}$ let
+$\chi_S(x)=(-1)^{\sum_{j\in S}x_j}$ be the sign of the parity on those positions. For a real
+function $g$ on label strings, its Fourier coefficient is
+$\widehat g(S)=2^{-m}\sum_x g(x)\chi_S(x)$. This is its mean correlation with that parity
+under uniform labels.
+
+\begin{corollary}[Balanced labels]\label{cor:fourier}
+Draw the $m$ physical pairs independently from a prior $\mu$ with both label probabilities
+$1/2$, and write $\beta=2q(\mu)-1$. For any QC-CC tester let $g(x)$ be the conditional mean of
+$(-1)^y$, where $y$ is its output bit, given label string $x$. Then
+$|\widehat g(S)|\le\beta^{|S|}$ for every $S$, with the empty power equal to one. For a function
+$f:\{0,1\}^m\to\{-1,+1\}$ whose nonzero Fourier coefficients have $|S|\ge k$,
+\[
+ |\mathbb E[f(x)g(x)]|\le \beta^k\sum_S|\widehat f(S)|.
+\]
+\end{corollary}
+\begin{proof}
+Independence and label balance make $x$ uniform. In the average of $(-1)^y\chi_S(x)$,
+each pair in $S$ contributes $\Delta$, and each outside $S$ contributes $M$.
+Since $\beta(M)=1$, Lemma~\ref{lem:product-bias} gives the bound
+$\beta^{|S|}$. Flipping the tester's final bit
+negates the correlation, yielding the bound in absolute value. Finally the $2^m$ functions
+$\chi_S$ are an orthonormal basis under the uniform average. Indeed, the product of two
+different ones has a bit occurring just once, whose two values cancel. Thus
+$f=\sum_S\widehat f(S)\chi_S$ and the triangle inequality gives the displayed estimate.
+\end{proof}
+
+\section{Languages recognized with fixed memory}\label{sec:languages}
+\subsection{What resets permit}
+Consider two languages. In the first, the machine accepts once it has seen at least one $1$. A
+classical automaton needs only two states, ``none so far'' and ``seen one.'' On a $1$, both states
+go to ``seen one.'' That update erases the previous distinction. In the second language the machine
+accepts an even number of $1$s. A $1$ exchanges the two states ``even'' and ``odd,'' an invertible
+update. We ask how the ability to erase a distinction changes recognition.
+
+A deterministic finite automaton (DFA) has a finite set of states, an initial state, a rule
+$t(q,x)$ for each state and letter, and a set of accepting states. Languages recognized by such a
+machine are called \textbf{regular}.
+
+We will need a distance that measures how well two memory states can be told apart. For states
+$\rho,\sigma$ the \emph{trace distance} is
+\begin{equation}\label{eq:trace-distance}
+ d_{\rm tr}(\rho,\sigma)
+ =\max_{0\preceq E\preceq I}|\mathrm{Tr}[E(\rho-\sigma)]|
+ =\tfrac12\sum_j|\lambda_j|,
+\end{equation}
+where $\lambda_j$ are the eigenvalues of $\rho-\sigma$. To see the second equality, diagonalize
+the difference. Each diagonal entry of $E$ in this basis lies in $[0,1]$. Projecting onto the
+positive eigenspace attains the sum of the positive eigenvalues, and the negative eigenvalues
+have the same total absolute value because $\mathrm{Tr}(\rho-\sigma)=0$.
+
+\begin{theorem}[Machines with resets recognize exactly the regular languages]\label{thm:regular}
+A language recognized by a CSQA with general quantum updates and positive margin is regular.
+Conversely, every regular language has a probe-decoupled CSQA with zero error.
+\end{theorem}
+\begin{proof}
+\textbf{Simulating a DFA.} Store its current state $q$ in an orthonormal basis of $Q$ and prepare $G$ in
+$|+\rangle$. After the switch, measure $G$ to learn the current letter $x$, update $q$ to $t(q,x)$,
+and prepare $G$ in $|+\rangle$ for the next pair. This is a fixed channel. With
+$|s_0\rangle=|+\rangle$ and $|s_1\rangle=|-\rangle$, its Kraus operators are
+\[
+K_{x,q}=|+\rangle\langle s_x|\otimes|t(q,x)\rangle\langle q|.
+\]
+
+Their adjoint products sum to the identity even when several old states have the same successor.
+Start $Q$ in the initial DFA state and project at the end onto the span of its accepting
+states. After each prefix the register holds precisely the DFA state reached by that prefix.
+
+\textbf{Constructing a DFA from a CSQA.} Choose one physical representative of each
+label. The same machine must still recognize every binary word using just these
+two blocks. There is now one channel per letter. Call two prefixes equivalent if
+every common suffix gives the same membership answer. Otherwise a suffix
+\emph{distinguishes} them. Applying that suffix and then measuring defines a
+binary test on the two prefix states. Indeed, if the suffix channel has Kraus operators $K_j$,
+the test has effect $\sum_jK_j^\dagger E K_j$, which lies between zero and $I$. If the machine
+has margin $\delta$, the probabilities differ by at least $2\delta$. Equation~\eqref{eq:trace-distance}
+then gives the same lower bound on the trace distance between the prefix states.
+
+The set of density matrices in a fixed finite dimension is closed and bounded, hence
+compact. It can be covered by finitely many balls of radius less than $\delta$.
+Each ball contains prefix states from at most one equivalence class, by the
+$2\delta$ separation. The finitely many classes form the states of a DFA, with the
+class of the empty word as its initial state. Appending a letter gives a well-defined
+transition because equivalent prefixes agree on every continuation beginning with that letter.
+Acceptance is determined by the empty continuation. This is the finite-dimensional regularity
+argument for general quantum automata \cite{li2012}.
+\end{proof}
+
+\subsection{Which reversible letter updates fit a switch?}
+
+
+The proof of Theorem~\ref{thm:regular} identified prefixes that lead to the same DFA \emph{state}. We now
+compare the \emph{functions} that two words induce on all states. Take the prefix
+classes from that proof as the minimal DFA. It is minimal because any two classes
+have a distinguishing suffix and must therefore reach different states in every DFA.
+
+Write $[u]$ for the action of $u$ on this DFA. Every state is reached by some prefix
+$\alpha$, and suffixes $\gamma$ distinguish states. Hence
+\[
+ [u]=[v]\quad\Longleftrightarrow\quad
+ \bigl(\alpha u\gamma\in L\ \Longleftrightarrow\ \alpha v\gamma\in L\bigr)
+ \quad\text{for all }\alpha,\gamma .
+\]
+Multiply actions in reading order, so $[u][v]=[uv]$. The finitely many actions,
+with identity $e$ given by the empty word, form the \textbf{syntactic monoid}.
+Write $g_0=[0]$ and $g_1=[1]$. If both are permutations, their inverses are positive
+powers of them and every word acts invertibly. The monoid is then a group $H$,
+called the \textbf{syntactic group}, and $L$ is a \textbf{group language}.
+In this convention $g_1g_0^{-1}$ means read $1$, then undo the action of $0$.
+
+An instructive comparison is a measure-only automaton. Each letter acts by a measurement
+with discarded outcome, $\rho\mapsto\sum_iP_i\rho P_i$, where the $P_i$ are orthogonal
+projections summing to $I$. A second application has no further effect, since
+$P_iP_j=0$ for $i\ne j$ and $P_i^2=P_i$. Thus consecutive copies of a letter have
+the same action as one copy, or $g_a^2=g_a$. This is \emph{literal idempotence}.
+With an isolated cutpoint (an acceptance threshold separated from every acceptance
+probability by a uniform positive gap), this model recognizes exactly the literally
+idempotent piecewise testable languages~\cite{comin2014}. Piecewise testability means
+that a Boolean combination of tests for fixed subsequences decides membership.
+
+For a reversible CSQA, the constraint instead concerns one letter \emph{relative}
+to the other. Compare even parity with divisibility of the number of ones by three.
+In both minimal automata $g_0=e$ and $g_1$ is a permutation. In the first, $g_1$ is a
+flip. In the second, it is a three-cycle. The following theorem explains why the
+switch can implement the first action and, under its hypotheses, excludes the second.
+
+\begin{theorem}[Reversible letter updates]\label{thm:reversible}
+Consider either of the following settings.
+
+\begin{enumerate}
+\item The machine is probe-decoupled. The promised alphabet can be arbitrary.
+\item The machine has full probe access. There exist representatives $b_0=(U_0,V_0)$ and
+$b_1=(U_1,V_1)$ of the two labels such that $R=(V_0U_0)^\dagger(V_1U_1)$ satisfies
+$R^2=e^{i\theta}I$ for some real $\theta$. The alphabet $\Tpair$ has such representatives, for
+example $(I,I)$ and $(X,Y)$, for which $R=YX=-iZ$ and $R^2=-I$.
+\end{enumerate}
+
+In either setting a language is recognized by a unitary CSQA with positive margin exactly when it
+is a group language satisfying
+\[
+(g_1g_0^{-1})^2=e.
+\]
+
+Every language satisfying this condition has a zero-error probe-decoupled unitary CSQA.
+\end{theorem}
+\begin{proof}
+\textbf{Why the condition is necessary.} Choose one block of each label, using
+representatives that satisfy the stated condition in the full-space case. Let $M_0,M_1$ be their
+unitaries on the space accessible to the machine. On the full space these are the two switches
+followed by $W$. Reading $1$ and undoing $0$ puts $M_1$ on the right, since matrices
+act rightmost first. The common update cancels, leaving
+\[
+B=M_0^{-1}M_1=Z_G\otimes R\otimes I_Q.
+\]
+
+On the reduced space $G,Q$, equation~\eqref{eq:reduced} gives $B=Z_G\otimes I_Q$. Hence $B^2$
+is a scalar multiple of $I$ of modulus one in either setting.
+
+Two facts link this matrix relation to the language. We measure matrix differences
+in the \emph{operator norm} $\|B\|_\infty=\max_{\|v\|_2=1}\|Bv\|_2$.
+
+First, a finite-dimensional unitary $M$ has a positive power arbitrarily close to
+$I$. All powers lie in the compact set of unitaries, so for any tolerance two
+powers $M^a,M^b$ with $a<b$ are closer than that tolerance. Multiplying by
+$M^{-a}$ preserves their distance and gives $I,M^{b-a}$.
+
+Second, replacing a word's unitary $S$ by $T$ changes any acceptance probability
+by at most $\|S-T\|_\infty$. For unit vectors $u,v$, the difference of the two
+projectors has trace zero and rank at most two. Their trace distance obeys
+\[
+ d_{\rm tr}(|u\rangle\langle u|,|v\rangle\langle v|)^2
+ =1-|\langle u|v\rangle|^2\le \|u-v\|_2^2 .
+\]
+The possible nonzero eigenvalues of the difference are opposite, and the trace
+of its square is $2(1-|\langle u|v\rangle|^2)$. This proves the equality
+by~\eqref{eq:trace-distance}. For the inequality, subtract its left side from its
+right side to obtain $|1-\langle u|v\rangle|^2$. Take $u=S|\psi\rangle$ and
+$v=T|\psi\rangle$, then average over a pure-state decomposition for a mixed input.
+Multiplying both matrices by the same prefix and suffix unitaries preserves their
+norm difference. A global phase on either matrix leaves its action on states unchanged.
+
+By Theorem~\ref{thm:regular} the syntactic monoid is finite. For either letter $x$, choose a
+positive power $M_x^k$ within $\delta/2$ of the identity. No context can distinguish $x^k$ from the
+empty word, since distinguishability would require a gap of at least $2\delta$. Thus $g_x^k=e$.
+Both generators are invertible, so their products form a group. This part uses only unitarity
+and therefore applies to full probe access on every promised alphabet. It recovers the group
+restriction for machines with unitary letters and a single final measurement
+\cite{moore2000,brodsky2002}. The condition on $R$ enters the next step.
+
+The inverse $M_0^{-1}$ need not itself be a letter. To approximate it by a word,
+choose $k$ as above for $M_0$. Then $k-1$ zeros approximate the inverse. The word
+$u=10^{k-1}$ has matrix $S=M_0^{k-1}M_1=M_0^k B$, whence
+\[
+ \|S-B\|_\infty<\delta/2,\qquad
+ \|S^2-B^2\|_\infty
+ =\|S(S-B)+(S-B)B\|_\infty<\delta .
+\]
+Since $B^2$ acts as the identity on states, no context distinguishes $u^2$ from the
+empty word. In the group, $g_0^k=e$ holds exactly. Thus $[u]=g_1g_0^{-1}$ and $[u]^2=e$.
+
+\textbf{How to build the machine.} Use a basis state $|g\rangle$ for each group element. Right
+multiplication $P_t|g\rangle=|gt\rangle$ is a permutation of this basis. Since matrices act
+rightmost first, $P_aP_b=P_{ba}$. Put $h=g_1g_0^{-1}$, so $g_1=h g_0$. We want each block to apply
+either $P_{g_0}$ or $P_{g_0}P_h=P_{g_1}$. In both cases below, start at $|e\rangle$
+and accept on the span of $\{|g\rangle:g\in F_L\}$, where $F_L=\{[w]:w\in L\}$.
+Membership depends only on $[w]$ by taking both contexts empty.
+
+If $h=e$, both letters have the same action. Hold the control in $|0\rangle$ and implement
+$P_{g_0}$ on $Q$. Otherwise right multiplication by $h$ pairs every element $g$ with $gh$ and swaps
+the two, since $h^2=e$. Label the pairs by $j$ and choose one representative $t_j$ per pair.
+Identify the two vectors
+\[
+\frac{|t_j\rangle+|t_j h\rangle}{\sqrt2}\longleftrightarrow |0\rangle|j\rangle,
+\qquad
+\frac{|t_j\rangle-|t_j h\rangle}{\sqrt2}\longleftrightarrow |1\rangle|j\rangle.
+\]
+
+Call this change of coordinates $V$. The symmetric vector has eigenvalue $+1$ under the swap and
+the antisymmetric vector has eigenvalue $-1$. Thus $VP_hV^\dagger=Z_G\otimes I_Q$, exactly the
+action already supplied by an anticommuting pair. Use $W=VP_{g_0}V^\dagger$ and apply the same
+coordinate change to the initial state and acceptance test. By induction on the letters,
+the state after $w$ is $V|[w]\rangle$, so the answer is exact.
+\end{proof}
+
+\begin{corollary}[Abelian groups]\label{cor:abelian}
+Suppose a unitary CSQA recognizes a language with positive margin under either hypothesis of
+Theorem~\ref{thm:reversible}. If its syntactic group $H$ is abelian (all elements commute),
+membership depends only on the length modulo the order of $g_0$ and the parity of the ones.
+In particular, no such machine recognizes the strings with a multiple of $p$ ones for $p\ge3$.
+\end{corollary}
+\begin{proof}
+Put $h=g_1g_0^{-1}$. Each letter $x$ acts as $h^x g_0$, so a word of length $m$ acts as
+$g_0^m h^{\sum_j x_j}$. The least positive $k$ with $g_0^k=e$ is the order of $g_0$, and
+$h^2=e$ by Theorem~\ref{thm:reversible}. For counting ones modulo $p$, the minimal DFA
+has one state per residue, $g_0=e$ and $g_1$ is a $p$-cycle. Thus $h^2\ne e$ for $p\ge3$.
+\end{proof}
+
+\textbf{Why probe access matters.} Let the probe consist of a qubit and a three-level register, and
+let $T$ cycle its three basis states. Take the alphabet to consist of $(I,I)$ and $(X\otimes I_3,Z\otimes T)$. The
+second pair anticommutes. Start the control in $|0\rangle$, the three-level register in its zero
+state, and take $W=I$. Every anticommuting pair advances that register once. A binary
+measurement projects onto its zero state and accepts exactly when the number of such
+pairs is divisible by three. Here $R^2=-I_2\otimes T^2$ is nonscalar, so the alphabet
+falls outside the full-space hypothesis of Theorem~\ref{thm:reversible}.
+
+\section{Memory for group word problems}\label{sec:memory}
+
+We measure memory by the dimension of the registers accessible to the machine.
+A $D$-dimensional register fits in $\lceil\log_2 D\rceil$ qubits. When we give
+the dimension of $Q$ alone, we count the auxiliary register separately from the
+control and probe.
+
+For a finite group $H$ generated by the letter actions, its \textbf{word problem} asks whether the
+product of the letters equals $e$. For example, on a regular pentagon, a word in rotations and
+reflections is accepted when the final symmetry fixes every vertex. There are ten possible
+symmetries. To see why exact recognition must remember which symmetry has been reached, append a
+word that undoes a particular one. The resulting product equals $e$ only for that starting
+symmetry.
+
+A unitary \textbf{anti-representation} $\psi$ assigns a unitary matrix to each group element,
+with $\psi(e)=I$ and $\psi(ab)=\psi(b)\psi(a)$. The reversed order lets a machine read $a$
+first and $b$ second. If $h=g_1g_0^{-1}$ has order two, $\psi(h)^2=I$, so its eigenvalues
+belong to $\{+1,-1\}$. Let $m_+,m_-$ be their eigenspace dimensions. A subspace is
+\emph{invariant} under a matrix if applying the matrix takes its vectors back into that subspace.
+
+\begin{theorem}[Representation and exact dimension]\label{thm:representation}
+
+Let $H$ be a finite group generated by $g_0,g_1$ and suppose $h=g_1g_0^{-1}$ has order two.
+Part 1 concerns a prescribed anti-representation $\psi$. Part 2 concerns every machine
+that answers the word problem, regardless of how it stores the product.
+
+\begin{enumerate}
+\item The prescribed matrices $\psi(g_0),\psi(g_1)$ can be implemented exactly by a
+probe-decoupled unitary CSQA on an invariant subspace of $G\otimes Q$ precisely
+when $\dim Q\ge\max(m_+,m_-)$. They fill the whole space precisely when $m_+=m_-=\dim Q$.
+\item A zero-error CSQA for the word problem requires $\dim(G\otimes Q)\ge |H|$ in the
+probe-decoupled model and $\dim(G\otimes P\otimes Q)\ge |H|$ in the full-space model, even with
+resets. The construction of Theorem~\ref{thm:reversible} attains the probe-decoupled bound.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+If $V$ embeds the representation space isometrically into the memory (so $V^\dagger V=I$),
+implementing both letters means $WV=V\psi(g_0)$ and $W(Z_G\otimes I_Q)V=V\psi(g_1)$.
+The first equality also gives $W^\dagger V=V\psi(g_0)^\dagger$. Substitution in the second gives
+$(Z_G\otimes I_Q)V=V\psi(h)$. On $G\otimes Q$, the relative switch action has exactly $\dim Q$ dimensions of
+each sign. Every vector of the desired positive eigenspace must fit in the positive sector, and
+likewise for the negative sector. Conversely, fit the two eigenspaces there by an isometry, then
+extend the matrix $\psi(g_0)$ to a unitary on the entire memory by acting as identity on the unused
+dimensions. On the chosen subspace $W(Z_G\otimes I_Q)$ realizes $\psi(g_0)\psi(h)=\psi(g_1)$. For
+example, multiplicities $(1,2)$ fit with $\dim Q=2$, leaving one positive direction unused. This
+construction prescribes the group action only on the chosen subspace.
+
+For the dimension bound, the \emph{support} of a state is the span of its eigenvectors with
+positive eigenvalue. Fix a physical representative for each letter. For each $g$ choose a
+prefix that reaches $g$ and a suffix representing
+$g^{-1}$. Such words exist because the group is finite and generated by the two letters. The state
+$\rho_g$ after the prefix may be mixed. The suffix followed by the final measurement defines one
+effect $E_g$ on the state at the end of the prefix. It accepts $\rho_g$ with probability one and
+accepts any $\rho_{g'}$, $g'\ne g$, with probability zero. To see what this implies for a mixed state, write it as a weighted sum of projectors
+onto orthonormal eigenvectors with positive weights. Each individual acceptance probability
+is in $[0,1]$. Their average can be one or zero only if all of them equal that endpoint.
+Thus the support of $\rho_g$ lies in the eigenvalue-one space of $E_g$ and the support of
+$\rho_{g'}$ in its kernel. These spaces are orthogonal. We need at least one dimension for
+each $g$. For a probe-decoupled machine this argument uses the reduced states on $G,Q$ because the
+promised switches factor across the probe. For a full-space machine it uses all three registers.
+\end{proof}
+
+\subsection{When two independent memories suffice}\label{sub:independent}
+
+Take the group $\mathbb Z_p\times\mathbb Z_2$, with $p$ an odd prime. Both letters
+increment the first counter modulo $p$. Only $1$ toggles the second. A word is accepted
+if its length is divisible by $p$ and its label parity is even. The control already
+stores parity. For length, we need only test whether the residue is zero. We can
+tolerate nonorthogonal states for different residues if this test has small error.
+
+\paragraph*{A fingerprint for length.}
+A fingerprint here is a state that returns to its initial value at multiples of $p$
+and has small overlap with the initial state at other times. Fix $0<\varepsilon<1/2$.
+Put $\omega=e^{2\pi i/p}$ and choose $t$ integers
+$k_1,\ldots,k_t$ modulo $p$. Prepare the uniform state
+$|\phi\rangle=t^{-1/2}\sum_{\ell=1}^t|\ell\rangle$ and let
+$U|\ell\rangle=\omega^{k_\ell}|\ell\rangle$. After $j$ applications of $U$ the squared overlap with the
+initial fingerprint is
+\[
+a(j)=\left|\frac{1}{t}\sum_{\ell=1}^t\omega^{jk_\ell}\right|^2.
+\]
+
+For a pentagon, choosing all five frequencies gives $a(0)=1$ and $a(j)=0$ for $j=1,2,3,4$ because
+the five roots of unity sum to zero. At large $p$ we can use fewer frequencies if we allow a small
+positive error.
+
+Sample the frequencies independently and uniformly modulo $p$. For each $j\not\equiv0\pmod p$, multiplication by $j$ permutes the residues. Thus each
+summand averages to the mean of all $p$th roots of unity, which is zero. Its real and
+imaginary parts lie in $[-1,1]$. If $a(j)>\varepsilon$, at least one
+of their empirical means has absolute value above $\sqrt{\varepsilon/2}$. For either real variable $X$ and any $u>0$, bound $e^{uX}$ by the line through
+its endpoint values at $-1,1$. Taking means and using $\mathbb E X=0$ gives
+$\mathbb E e^{uX}\le (e^u+e^{-u})/2\le e^{u^2/2}$ (compare the power series).
+Independence gives $\mathbb E e^{u\sum_\ell X_\ell}\le e^{tu^2/2}$. On the event
+$\sum_\ell X_\ell\ge tu$ the exponential is at least $e^{tu^2}$, so that tail has probability
+at most $e^{-tu^2/2}$ for $u>0$. Apply the same argument to $-X$.
+Summing over the four tails at $u=\sqrt{\varepsilon/2}$ and the $p-1$ nonzero residues bounds the
+probability of any failure by $4(p-1)e^{-t\varepsilon/4}$. With
+$t=\lceil4\ln(8p)/\varepsilon\rceil$ this is less than one, so a single fixed list works for all
+lengths. The list is chosen once when designing the machine. This is the cyclic fingerprint method of Ambainis--Freivalds~\cite{ambainis1998} and
+Ambainis--Nahimovs~\cite{ambainis2009}.
+
+\paragraph*{Combining the two tests.}
+Use $W=I_G\otimes U$ and initialize in $|+\rangle\otimes|\phi\rangle$. After $m$
+letters, the control holds the parity and the auxiliary register holds $U^m|\phi\rangle$.
+Projection onto the initial state accepts with probability $a(m)$ for even parity and
+zero for odd parity. For fixed $0<\varepsilon<1/2$ this uses $\dim Q=O(\log p)$.
+Exact probe-decoupled recognition requires $\dim Q\ge p$ by Theorem~\ref{thm:representation},
+since the group has $2p$ elements and the relative action toggles the second counter.
+With full probe access the same theorem bounds the total dimension $2d\dim Q$ from below by $2p$.
+The classical lower bound in Theorem~\ref{thm:dihedral} applies here as well.
+Its proof uses only all-zero words, on which both languages test length modulo $p$.
+
+The qualification about probe access matters. For example, take a probe
+$\mathbb C^2\otimes\mathbb C^p$ and let $T$ cyclically shift the second register.
+Use just two blocks, $(I_{2p},I_2\otimes T)$ for $0$ and
+$(X\otimes I_p,Z\otimes T)$ for $1$. Both orders of either block advance the
+second register by one. Starting this register at zero and the control in
+$|+\rangle$, take $W=I$. A final test for residue zero and control plus
+recognizes the language exactly with $\dim Q=1$. The length counter is now
+part of the probe.
+
+\subsection{When the control must interact with memory}\label{sub:dihedral}
+
+Let $p\ge3$ be odd. Let $r$ rotate a regular $p$-gon by one vertex and let $s$ reflect it. The \textbf{dihedral group}
+$D_{2p}$ consists of $p$ rotations $r^j$ and $p$ reflections $sr^j$. The rules $r^p=s^2=e$ and
+$srs=r^{-1}$ express the fact that a reflection reverses the direction of rotation.
+Assign $0$ the element $r$ and $1$ the element $sr$. The relative element is
+$(sr)r^{-1}=s$, so Theorem~\ref{thm:reversible} permits exact recognition.
+Write $L_p$ for the resulting identity language. The strings $01$
+and $10$ both have length two and odd parity. Their group products are $r(sr)=s$ and $(sr)r=sr^2$.
+Appending $01$ returns the first product to the identity and the second to $r^{-2}$. Remembering
+length and parity separately loses information that a suffix can test.
+
+\begin{lemma}[Product transitions on the dihedral word problem]\label{lem:product}
+
+For odd $p\ge3$, a probe-decoupled unitary CSQA with $W=W_G\otimes W_Q$ recognizing $L_p$ with
+margin $\delta>0$ must satisfy $p\le\pi/\arcsin\delta$. The bound allows an arbitrary initial
+state on the two registers and an arbitrary joint final effect. At margin $1/3$ (error at most
+$1/6$) it excludes every odd $p\ge11$. At error at most $1/3$ (margin $1/6$) it excludes
+every odd $p\ge19$.
+\end{lemma}
+\begin{proof}
+Write $U=W_G$, $B=UZ_G$. On words of length $n$ the auxiliary transition is always $W_Q^n$. The words
+\[
+w_k=0^k1\,0^{p-1-k}1\,0^{p-1},\qquad 0\le k<p,
+\]
+have equal length $2p$. Their value is
+$r^k s r^{p-k}s r^p=r^{2k}$, using $s r^a s=r^{-a}$. Appending $w_{(-k)\bmod p}$ distinguishes $w_k$
+from every $w_\ell$ with $\ell\ne k$ because $p$ is odd. The difference in acceptance is at least
+$2\delta$. For any joint initial state, the change in the expectation of an effect under two
+unitaries $V,V'$ is at most $\|V-V'\|_\infty$, as proved in Theorem~\ref{thm:reversible}.
+The common suffix cancels. Tensoring the difference of the control actions with the same unitary
+$W_Q^{2p}$ preserves its operator norm.
+
+Reading the letters of $w_k$ from left to right gives the control matrix
+\[
+ U^{p-1}BU^{p-1-k}BU^k=C\,U^{-k}BU^k,\qquad C=U^{p-1}BU^{p-1}.
+\]
+The common unitary $C$ also cancels in the norm. In a basis with
+$U=\operatorname{diag}(e^{i\alpha},e^{i\beta})$, put $\phi=\beta-\alpha$. Then
+\[
+ U^{-k}BU^k=
+ \begin{pmatrix}B_{11}&e^{ik\phi}B_{12}\\e^{-ik\phi}B_{21}&B_{22}\end{pmatrix}.
+\]
+Subtract the matrices for $k$ and $\ell$. The diagonal vanishes, and the two
+off-diagonal entries have the same modulus because $|B_{12}|=|B_{21}|$ by unitarity.
+The operator norm is this common modulus, so
+\[
+ 2\delta\le |B_{12}|\,|e^{ik\phi}-e^{i\ell\phi}|\le |e^{ik\phi}-e^{i\ell\phi}|.
+\]
+A chord of length $2\delta$ subtends angle $2\arcsin\delta$. Disjoint open arcs of
+radius $\arcsin\delta$ around them have total length at most $2\pi$. Dividing by the length of one arc gives
+$p\le\pi/\arcsin\delta$.
+\end{proof}
+
+On all-zero words, $L_p$ asks whether the length is divisible by $p$.
+The minimal deterministic automaton for this unary language has $p$
+states, since a suffix of zeros can distinguish any two residues.
+For a measure-once quantum automaton, which starts in a pure state,
+applies unitary steps and measures only at the end, the bound of
+Bertoni, Mereghetti and Palano~\cite{bertoni2006} therefore gives
+dimension $\Omega(\log p)$ at fixed positive margin.
+
+Ablayev et al.~\cite{ablayev2005} proved a related width lower bound
+for quantum branching programs. Citing that work, Khadiev, Khadieva
+and Knop~\cite[Lemma~9 of the preprint]{khadiev2023} state the
+$\Omega(\log p)$ bound explicitly for counting ones modulo $p$.
+Their programs read each bit once in a prescribed order. The width is
+the dimension of the quantum state space. A measure-once length counter
+gives such a program on $2p$ bits in the same dimension. Apply the
+counter's unitary on each one and the identity on each zero. The final
+state is exactly the state reached after as many steps as there are ones.
+
+Part~2 below extends the logarithmic lower bound to an arbitrary quantum
+channel applied at each step, including updates that reset memory.
+
+\begin{theorem}[Dihedral memory bounds]\label{thm:dihedral}
+Fix an odd prime $p$. On the ten-gate alphabet $\Tpair$, the following bounds hold for the
+identity language $L_p$.
+\begin{enumerate}
+\item For $0<\varepsilon<1/2$ there is a probe-decoupled unitary CSQA with
+$\dim Q=O((\log p)/\varepsilon)$. It accepts identity inputs with certainty and accepts each
+other input with probability at most $\varepsilon$.
+\item Every CSQA with general quantum updates recognizing $L_p$ with margin $\delta>0$ needs
+accessible dimension $D\ge\log p/\log(\pi/\delta)$. Here $D=2\dim Q$ in the probe-decoupled
+model and $D=2d\dim Q$ with full access to a probe of dimension $d$.
+\item Exact probe-decoupled recognition requires $\dim Q\ge p$. Classical memory with any
+positive uniform margin requires at least $p$ joint classical states.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+\textbf{Part 1. Adapting the dihedral construction.}
+Use the fingerprint $U,|\phi\rangle$ from Section~\ref{sub:independent}. In Mercer's
+construction~\cite[Lemma~6.6]{mercer2007}, two copies of the fingerprint space rotate in
+opposite directions. A reflection exchanges them. The matrices are
+\[
+ D_r=\begin{pmatrix}U^{-1}&0\\0&U\end{pmatrix},\qquad
+ D_s=X\otimes I_t=\begin{pmatrix}0&I_t\\ I_t&0\end{pmatrix}.
+\]
+Indeed $D_r^p=D_s^2=I$ and $D_sD_rD_s=D_r^{-1}$. In the anti-representation
+convention, $0$ acts by $D_r$ and $1$ by $D_rD_s$, since $1$ represents $sr$.
+
+To implement these two matrices, use $J=H_2\otimes I_t$ to change coordinates.
+Since $H_2 X H_2^\dagger=Z$, the switch supplies $F=JD_sJ^\dagger$ on $G,Q$.
+The fixed update $W=JD_rJ^\dagger$ then gives $WF=JD_rD_sJ^\dagger$, as required.
+Prepare $|\Phi\rangle=J(|0\rangle\otimes|\phi\rangle)$ and project onto this state
+at the end. In the original coordinates every reflection moves the first copy to
+the second, so it has acceptance zero. A rotation $r^j$ stays in the first copy,
+where acceptance is $|\langle\phi|U^{-j}|\phi\rangle|^2=a(j)$. Thus the identity
+is accepted with certainty and every other group element with probability at most
+$\varepsilon$.
+
+\textbf{Part 2. A dimension lower bound with arbitrary quantum updates.}
+On an input consisting entirely of $(I,I)$ blocks the product after $n$ blocks
+is $r^n$. Thus the machine must distinguish multiples of $p$ from every other
+residue. Write $\mathcal E$ for its single-step channel on the accessible
+$D$-dimensional space, $\rho_0$ for the initial state, and $E$ for acceptance.
+
+A general channel may erase information. We will first isolate a sequence of
+states on which it acts periodically. We then reproduce the acceptance
+probabilities on this sequence by one unitary of dimension at most $D$.
+Counting the distinguishable powers of that unitary will give the bound.
+
+We need just one state that repeats after $p$ steps and retains the acceptance gap.
+Average the states at lengths divisible by $p$. Shifting the average by $p$ steps
+cancels every term except the two endpoints,
+\[
+ \sigma_N=\frac1N\sum_{n=0}^{N-1}\mathcal E^{np}(\rho_0),\qquad
+ \mathcal E^p(\sigma_N)-\sigma_N
+ =\frac{\mathcal E^{Np}(\rho_0)-\rho_0}{N}.
+\]
+The set of states is compact, so some subsequence converges to a state $\sigma$.
+The right-hand side tends to zero because both states in the numerator are bounded.
+By continuity $\mathcal E^p(\sigma)=\sigma$. For each residue $j$, measuring
+$\mathcal E^j(\sigma_N)$ averages the acceptance probabilities at lengths $np+j$.
+All these lengths have the same correct answer. Passing to the same subsequence gives
+\[
+ \mathrm{Tr}[E\,\mathcal E^j(\sigma)]\quad
+ \begin{cases}
+ \ge 1/2+\delta &\text{if }j=0,\\
+ \le 1/2-\delta &\text{if }1\le j<p .
+ \end{cases}
+\]
+
+How can a channel with resets behave as a reversible clock? On the span of
+$\sigma,\allowbreak\mathcal E(\sigma),\allowbreak\ldots,\mathcal E^{p-1}(\sigma)$, the map $\mathcal E^p$ is the
+identity. Since $z^p-1$ has no repeated roots, $\mathcal E$ on this span is diagonalizable with
+$p$th roots of unity as eigenvalues. The span therefore lies in the \textbf{peripheral space},
+the span of all matrices $X$ satisfying $\mathcal E(X)=\lambda X$ for some $|\lambda|=1$.
+
+We use the following structure theorem of Wolf and Pérez-García~\cite[Theorem~8]{wolf2010}.
+In the statement, $\oplus$ denotes a direct sum of mutually orthogonal subspaces,
+so a direct sum of matrices is simply a block diagonal matrix. For a finite-dimensional
+CPTP map the underlying vector space splits as
+$\mathcal H_{\rm t}\oplus\bigoplus_k(\mathcal K_k\otimes\mathcal T_k)$. In these coordinates
+every peripheral matrix has form $0\oplus\bigoplus_k x_k\otimes\tau_k$. The zero is on
+$\mathcal H_{\rm t}$ and each $\tau_k$ is a fixed state on $\mathcal T_k$. There is a permutation
+$\nu$ with $\dim\mathcal K_{\nu(k)}=\dim\mathcal K_k$ and a unitary
+$V_k:\mathcal K_{\nu(k)}\to\mathcal K_k$ such that the new $k$th matrix is
+$V_k x_{\nu(k)} V_k^\dagger$. For example, a channel might rotate a clock and reset a second
+register to $\tau$ at every step. Only the clock changes in the surviving states $x\otimes\tau$.
+
+Write $\sigma=0\oplus\bigoplus_k x_k\otimes\tau_k$. The block diagonal matrix
+$\widetilde\sigma=\bigoplus_k x_k$ is positive of trace one (take the partial trace of each
+block). On $\bigoplus_k\mathcal K_k$ define one unitary $V$ by mapping sector $\nu(k)$ to
+sector $k$ using $V_k$. Its dimension is $D'=\sum_k\dim\mathcal K_k\le D$. To recover the
+original experiment, a channel $\mathcal R$ measures the sector, appends $\tau_k$ there and
+embeds the result in the original space. Thus $\mathcal R(V^j\widetilde\sigma(V^j)^\dagger)
+=\mathcal E^j(\sigma)$ for every $j$. Running $\mathcal R$ and then measuring $E$ defines an
+effect $\widetilde E$ on the smaller space, just as a suffix defined an effect in
+Theorem~\ref{thm:regular}. In particular,
+\[
+\mathrm{Tr}[E\,\mathcal E^j(\sigma)]
+=\mathrm{Tr}[\widetilde E\,V^j\widetilde\sigma(V^j)^\dagger].
+\]
+
+For distinct residues $j,\ell$ between $0$ and $p-1$, append $p-j$ zero blocks
+to both prefixes. The two residues become $0$ and $(\ell-j)\bmod p$, so the
+acceptance probabilities differ by at least $2\delta$. Applying the unitary-distance
+bound from Theorem~\ref{thm:reversible} to the same compressed state and effect gives
+\[
+  2\delta\le\|V^{p-j}V^j-V^{p-j}V^\ell\|_\infty
+  =\|V^j-V^\ell\|_\infty .
+\]
+In an eigenbasis of $V$ this norm is the largest chord distance
+in the coordinates $e^{ij\theta_a}$ and $e^{i\ell\theta_a}$, where the eigenvalues of $V$ are
+$e^{i\theta_a}$. In at least one coordinate the shorter arc between the two points has length
+at least its chord length, hence at least $2\delta$. Around each of the $p$ points
+$(j\theta_1,\ldots,j\theta_{D'})$ modulo $2\pi$, take an open arc of radius $\delta$
+in each coordinate. Any two resulting boxes are disjoint in at least one coordinate.
+Each has volume $(2\delta)^{D'}$ in the product of $D'$ circles. Comparing volumes
+gives
+\[
+p(2\delta)^{D'}\le(2\pi)^{D'},\qquad D\ge D'\ge\frac{\log p}{\log(\pi/\delta)}.
+\]
+
+For an automaton that already has unitary letter actions, Mercer
+\cite[Theorem~6.7]{mercer2007} gives a same-size reduction for the cyclic
+word problem to an automaton with a finite cyclic transition group.
+Here we start from a channel that may reset registers. We reproduce
+only the periodic orbit needed for the lower bound.
+
+Bianchi, Mereghetti and Palano~\cite[Theorems~8 and~12]{bianchi2014} give related lower bounds for automata whose
+sequence of measurement outcomes is read by a classical automaton. General mixed-state packing,
+as in Li and Qiu~\cite[Theorem~9]{li2016}, counts
+degrees of freedom of a density matrix. Here the periodic orbit lets us count at most $D$
+eigenphases.
+
+\textbf{Part 3. Exact and classical memory.} The group has $2p$ elements, so
+Theorem~\ref{thm:representation} gives the zero-error bound. For classical memory let $M$ act
+on column vectors of state probabilities on the all-zero input. Its entries are nonnegative
+and its columns sum to one. The averaging argument of part 2 gives a probability vector $s$
+with $M^p s=s$. Moreover $Ms\ne s$, since acceptance differs by at least $2\delta$ at residues
+$0$ and $1$. On the span of the orbit of $s$, $M$ is diagonalizable with $p$th roots of unity
+as eigenvalues. If they were all $1$, $Ms$ would equal $s$. Thus there is an eigenvalue
+$\lambda\ne1$ with $\lambda^p=1$. Since $p$ is prime, its first $p$ powers are distinct.
+
+The transpose $P=M^{\mathsf T}$ has the same eigenvalues and its rows sum to one. Take a nonzero
+vector $v$ with $Pv=\lambda v$, and choose $i$ where $|v_i|$ is maximal. The convex combination
+$\sum_j P_{ij}v_j=\lambda v_i$ lies on the boundary of the disk of radius $|v_i|$. Equality
+in the triangle inequality forces $v_j=\lambda v_i$ whenever $P_{ij}>0$. Each such $j$ also maximizes the modulus.
+Starting at $i$, repeat the argument along any path of positive transition probabilities
+for $p-1$ steps. The visited entries are
+$v_i,\lambda v_i,\ldots,\lambda^{p-1}v_i$, all distinct. Hence there are at least $p$ classical
+states. This recovers the classical unary bound~\cite{ambainis1998,mpp2001}.
+\end{proof}
+
+At fixed $0<\varepsilon<1/2$ and fixed probe dimension the upper and
+lower bounds on quantum dimension are both of order $\log p$.
+Counting physical memory, this gives $O(\log\log p)$ qubits versus
+$\Omega(\log p)$ classical bits when both machines use a switch.
+Since the lower bound used only a repeated zero block, it applies to
+any fixed quantum channel with a final binary test for divisibility of
+the length by $p$.
+
+\paragraph*{What if the margin can shrink?}
+A two-state quantum automaton suffices for the unary divisibility
+test when the margin may depend on $p$~\cite[Theorem~3.1]{mpp2001}.
+In fact, for the entire polygon language $L_p$ the best margin of a
+probe-decoupled unitary machine with just its control qubit has order
+$p^{-2}$ for odd $p\ge3$.
+
+Use the two sectors from part~1 with $t=1$ and $U=e^{2\pi i/p}$.
+Before the Hadamard change of basis, start in
+$v=(\sqrt3/2,1/2)^{\mathsf T}$. A rotation $r^j$ returns to the
+initial ray with probability
+\[
+  \left|\tfrac34 e^{-2\pi i j/p}+\tfrac14 e^{2\pi i j/p}\right|^2
+  =1-\tfrac34\sin^2(2\pi j/p).
+\]
+Since $p$ is odd, the largest value for $j\ne0\bmod p$ is
+$1-\tfrac34\sin^2(\pi/p)$. A reflection exchanges the sectors,
+so its return amplitude has modulus at most $\sqrt3/2$. Put
+$b=\max\{3/4,1-\tfrac34\sin^2(\pi/p)\}$. The effect
+$|v\rangle\langle v|/(1+b)$ gives margin $(1-b)/(2(1+b))$.
+
+For the converse, restrict to zero blocks. In the eigenbasis of the
+one-qubit update, only the off-diagonal entries change. Thus acceptance
+at length $n$ has form $a+B\cos(n\theta+\gamma)$, where $\theta$ is
+the difference of the eigenphases. We have $|B|\le1/2$, since varying
+the relative phase freely still gives probabilities in $[0,1]$.
+Among $1,e^{i\theta},\ldots,e^{i(p-1)\theta}$ two points are at arc
+distance at most $2\pi/p$, giving a difference of indices $1\le j<p$.
+The acceptance at length $p$ exceeds the average at $p-j,p+j$ by at
+least $2\delta$. The cosine addition rule bounds this difference by
+$|B|(1-\cos(j\theta))\le\sin^2(\pi/p)$, proving the upper bound.
+
+\textbf{A finite example.} For $p=4999$ the list of 22 frequencies in
+Appendix~\ref{app:witnesses} gives $a(j)<0.331993<1/3$ for $1\le j<4999$.
+The auxiliary dimension is 22 and the accessible dimension is 44,
+including the control. At this error the classical lower bound is 4999
+states. The dimension bound in part 2 alone gives only $D\ge3$ here.
+Exact probe-decoupled recognition requires $\dim Q\ge4999$.
+
+\subsection{Dependence on the error probability}
+
+\begin{corollary}[Small two-sided error]\label{cor:small-error}
+Suppose a fixed quantum channel on a space of dimension $D$ is iterated
+once per input letter and a final binary measurement decides whether the
+length is divisible by $p$. For $1/p\le\varepsilon<1/16$, worst-case error at most $\varepsilon$ implies, for an absolute constant $c>0$,
+\[
+                 D\ge c\frac{\log p}{\varepsilon\log(1/\varepsilon)} .
+\]
+This holds for both word problems by restriction to all-zero inputs.
+\end{corollary}
+\begin{proof}
+Use the periodic-state construction of Theorem~\ref{thm:dihedral}, part 2.
+Write $\rho=\widetilde\sigma$ and $E=\widetilde E$ for the compressed state
+and effect. We have $\tr(E\rho)\ge1-\varepsilon$ and
+$\tr(EV^j\rho V^{-j})\le\varepsilon$ for $1\le j<p$.
+Set $A=\sqrt\rho$ and $B_j=V^j\sqrt\rho$. For
+the matrix inner product $\langle A,B\rangle=\tr(A^\dagger B)$ denote
+its norm by $\|\cdot\|_2$. Splitting $I=E+(I-E)$ and applying
+Cauchy--Schwarz to each part gives
+\[
+\begin{aligned}
+ |\tr(V^j\rho)|&=|\tr(A^\dagger B_j)|\\
+ &\le \|\sqrt E A\|_2\|\sqrt E B_j\|_2
+   +\|\sqrt{I-E}A\|_2\|\sqrt{I-E}B_j\|_2
+ \le 2\sqrt\varepsilon .
+\end{aligned}
+\]
+Indeed, the second factor in the first product and the first factor in
+the second are at most $\sqrt\varepsilon$. The others are at most one.
+
+Form the $p\times p$ matrix $K_{j\ell}=\tr(V^{j-\ell}\rho)$ for
+$0\le j,\ell<p$. In an eigenbasis of $V$ it has entries
+$\sum_a\rho_{aa}e^{i(j-\ell)\theta_a}$. Each summand is a nonnegative
+multiple of a rank-one matrix. Thus $K$ is positive, has rank at most
+$D$ and has unit diagonal. Negative differences give conjugate entries.
+The entrywise real part $(K+\overline K)/2$ has rank at most $2D$
+and off-diagonal entries of magnitude at most $\eta=2\sqrt\varepsilon$.
+
+Alon's rank bound~\cite[Theorem~2.1]{alon2009} states that a real
+matrix of this size with unit diagonal and off-diagonal entries bounded
+in magnitude by $1/\sqrt p\le\eta<1/2$ has rank at least a constant
+times $\log p/(\eta^2\log(1/\eta))$. Our $\eta$ lies in this interval.
+Substitution gives the claim.
+\end{proof}
+
+For smaller errors the same argument gives a useful elementary bound.
+Cauchy--Schwarz on the nonzero eigenvalues yields
+\[
+ D\ge\operatorname{rank}K\ge\frac{(\tr K)^2}{\tr(K^2)}
+ \ge\frac p{1+4(p-1)\varepsilon}.
+\]
+In particular $D$ is at least $p/5$ for $\varepsilon<1/p$.
+
+\subsection{How well can classical control of order decide these languages?}
+
+Return to the query comparison of Section~\ref{sec:parity}, with no
+memory bound on the competitor. Write $\beta=2p^*-1$ for any
+promised sign alphabet containing both labels.
+Let $s_n$ denote the best worst-case success at length $n$ for the
+language being considered.
+
+\paragraph*{Two counters.}
+If $p\nmid n$, every word is rejected and $s_n=1$. If $p\mid n$,
+the length condition is already satisfied. Membership is even parity
+of \emph{all} $n$ labels, so Theorem~\ref{thm:xor} and
+Corollary~\ref{cor:infinite} give $s_n=(1+\beta^n)/2$.
+Here we use the empty product $1$ when $n=0$, so the empty word is accepted.
+
+\paragraph*{Dihedral language.}
+For odd $p\ge3$, at length $2m$ restrict the input to words
+$x_1 1\, x_2 1\cdots x_m 1$ with $m$ free bits. Since $01$ gives
+$r(sr)=s$ and $11$ gives $(sr)^2=e$, the product is $s^{m-\sum_i x_i}$.
+A decision on these words therefore computes parity up to a known
+output flip. Choose a fixed known representative of every constant
+position. A tester can simulate such calls internally whenever they
+are requested, even if it interleaves them with the unknown calls.
+Hence $s_{2m}\le(1+\beta^m)/2$.
+
+At odd length $p+2t$, start with $x_0 0^{p-1}$, whose product is
+$s^{x_0}$, then append $t$ words $x_i 1$. This gives
+$s_{p+2t}\le(1+\beta^{t+1})/2$. Both dihedral estimates are upper bounds.
+At odd lengths below $p$ the language is empty. Indeed, writing the
+running product as $s^a r^b$, reading $x$ sends the integer exponent
+$b$ to $1+(-1)^x b$. Before reducing modulo $p$ we have $|b|\le n$
+and $b\equiv n\bmod 2$. At odd $n<p$ this excludes any multiple of $p$.
+
+For example, when $p=11$ and $n=44$, the two-counter bias is
+$\beta^{44}$ and the dihedral bias is at most $\beta^{22}$.
+The difference comes from the number of free positions in the
+two encodings.
+
+\paragraph*{The first unresolved length.}
+For odd $p\ge3$ the only accepted word at length two is $11$,
+so this decision is the AND of two hidden bits. The reduction above
+gives $s_2\le p^*$. For a lower bound, test the two bits independently
+with optimal one-pair testers and take the AND of the reports.
+On $11$ this succeeds with probability at least $(p^*)^2$. On any
+other word it suffices to report one specified zero correctly, so
+success is at least $p^*$.
+
+We can reduce this imbalance by sometimes accepting without regard to
+the reports. Put $t=p^*(1-p^*)$. With probability $1/(1+t)$ use
+the AND rule, and with the remaining probability $t/(1+t)$ accept.
+On $11$ the guarantee becomes $((p^*)^2+t)/(1+t)=p^*/(1+t)$.
+On each other word it is at least $p^*/(1+t)$ as well.
+A fair guess is always possible, so
+\begin{equation}\label{eq:and}
+ \max\left\{\frac12,\frac{p^*}{1+p^*(1-p^*)}\right\}
+    \le s_2\le p^* .
+\end{equation}
+These bounds apply to every sign alphabet with both labels.
+
+\section{Group word problems with general phase promises}\label{sec:more}
+
+For the original two-gate promise the control supplies a sign, so
+the relative action squares to the identity. In a more general
+promise, $UV$ can equal $zVU$ for a complex phase $z$. The switch
+then applies $\operatorname{diag}(1,z)$ to the control, as follows
+by substituting in the formula of Section~\ref{sec:model}. We allow
+$k\ge2$ gates and ask which phases an exact machine needs when it
+has no further access to the probe and its updates are unitary.
+
+\subsection{The spectrum required for zero error}
+
+A $k$-gate switch has a control basis indexed by the $k!$ permutations.
+In branch $\pi$ the probe meets the gates in the order
+$\pi(1),\ldots,\pi(k)$~\cite{araujo2014,renner2021}. We consider a binary
+promise. For every tuple of label $x$, the product in order $\pi$ must
+be the product in reference order $1,\ldots,k$ times a phase depending
+only on $\pi,x$. Thus the probe factors out. Let $D_x$ be the diagonal
+matrix of these phases, with entry one for the reference order. Put
+$B=D_0^\dagger D_1$. Absorb $D_0$ into the free unitary update so
+the letters on the accessible memory are
+\[
+           M_0=U,\qquad M_1=U(B\otimes I_Q).
+\]
+Here $U$ is an arbitrary unitary on the control and auxiliary register.
+
+\begin{theorem}[Exact word problems for a switch on $k$ gates]\label{thm:factorial}
+Let $H$ be a finite group generated by $g_0,g_1$. Put $h=g_1g_0^{-1}$
+and let $n$ be the order of $h$. Allow any finite auxiliary dimension.
+\begin{enumerate}
+\item For a given phase promise, the identity language of $H$ admits an
+exact probe-decoupled unitary machine if and only if $B$ has among its
+eigenvalues all of
+\[
+            c,\ c\omega,\ldots,c\omega^{n-1},
+ \qquad |c|=1,\quad \omega=e^{2\pi i/n}
+\]
+for some $c$.
+\item If the promise and probe dimension may be chosen, such a machine
+exists exactly when $n\le k!$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+\textbf{Why the entire set of roots is necessary.}
+For each $g\in H$ let $S_g$ be the span of the supports of the states
+reached by all words of product $g$. Every $g$ occurs because the group
+is finite and generated by the two letters. The suffix that undoes $g$
+accepts every state in the defining family for $S_g$ with certainty
+and rejects the other families with certainty. By the support argument
+in Theorem~\ref{thm:representation}, the spaces $S_g$ are mutually orthogonal.
+
+Appending $x$ gives $M_x S_g\subseteq S_{gg_x}$. Since $M_x$ is unitary,
+dimensions cannot decrease along this map. Repeating $x$ eventually
+returns to $g$, so all inclusions along the cycle are equalities.
+Consequently $\widetilde B=M_0^{-1}M_1=B\otimes I_Q$ maps $S_g$ onto
+$S_{gh}$. On the invariant direct sum $\bigoplus_{j=0}^{n-1}S_{h^j}$
+let $J$ act by $\omega^j$ on the $j$th summand. Moving forward one
+summand multiplies this phase by $\omega$, including the return to
+$S_e$. Thus $J\widetilde B J^\dagger=\omega\widetilde B$ on this sum.
+Conjugation preserves eigenvalues. Starting with any one eigenvalue
+$c$ of the restriction gives the entire list. Tensoring $B$ with
+an identity adds no distinct eigenvalues.
+
+\textbf{How to use the roots.}
+On the space with basis $|g\rangle$, right multiplication by $h$
+consists of $|H|/n$ cycles of length $n$. On a cycle starting at $g$,
+the vectors $\sum_{j=0}^{n-1}\omega^{-tj}|gh^j\rangle$ have eigenvalues
+$\omega^t$ for $0\le t<n$. Taking $\dim Q=|H|/n$ gives enough
+multiplicity to match eigenvectors by an isometry $V$ satisfying
+$(B\otimes I_Q)V=cVP_h$. Prescribe $UV=VP_{g_0}$ and extend unitarily
+on the unused space. Then $M_1V=cVP_{g_1}$. Starting at $V|e\rangle$
+and testing for this ray accepts precisely the identity, since the
+extra scalar phase does not affect the measurement.
+
+\textbf{Choosing the promise.}
+The control has only $k!$ basis vectors, proving necessity in part 2.
+For $n=1$ the control can be ignored. Otherwise take identities for
+label zero. For label one adapt the factorial construction of
+Araújo, Costa and Brukner~\cite[Appendix~A]{araujo2014} with a root of
+order $n$. Require
+\[
+     U_iU_j=\omega^{(j-1)!}U_jU_i\qquad (i<j).
+\]
+For an explicit realization take a probe with basis $|a\rangle$ for
+$a\in(\mathbb Z/n)^k$. If $e_i$ increments coordinate $i$, set
+\[
+ U_i|a\rangle=\omega^{\sum_{j>i}(j-1)!\,a_j}|a+e_i\rangle .
+\]
+Each gate permutes basis vectors with phases. Applying $U_j$ before
+$U_i$ increases the exponent for $U_i$ by $(j-1)!$ when $i<j$, proving
+the relation. In an order $\pi$ let $b_j$ count smaller indices placed
+after $j$. Moving each gate to its place shows that the phase relative
+to the reference order is $\omega^{\sum_j b_j(j-1)!}$. Inserting $j$
+successively into the order of $1,\ldots,j-1$ lets $b_j$ range
+independently from zero to $j-1$. At stage $j$ the previous interval
+of length $(j-1)!$ is repeated in $j$ consecutive translates.
+By induction the final sums cover $0,\ldots,k!-1$. Reducing modulo $n\le k!$ therefore
+gives every required phase.
+\end{proof}
+
+\paragraph*{Two limitations of the criterion.}
+Fixing the probe dimension $d$ imposes an additional constraint.
+Every order has the same determinant, so $D_x^d=I$ and $B^d=I$.
+Thus exact recognition requires $n\mid d$. In fact this divisibility
+also holds with positive margin. In the necessity proof of
+Theorem~\ref{thm:reversible} choose $M_0^a$ within $\delta/d$ of $I$.
+Then $g_0^a=e$, and the matrix of $10^{a-1}$ is within $\delta/d$
+of $B\otimes I_Q$. Expanding the difference of the $d$th powers
+as a telescoping sum gives distance less than $\delta$ from $I$,
+forcing $h^d=e$. Thus three gates in dimension four cannot count
+ones modulo three with positive margin.
+
+When the dimension is free, even two gates allow the order of $h$
+to be arbitrarily large at positive margin. The reason is that
+for positive margin it suffices to send the initial state to distinct
+rays, while exact recognition required mutually orthogonal spaces.
+
+\subsection{A sufficient condition for positive margin}
+
+Projective representations also occur in Remscrim's work on
+two-way quantum automata for word problems~\cite[Section~3.3 of the
+preprint]{remscrim}. Our machine scans the word once, and the switch
+restricts the relative action of its letters.
+
+Call a family of unitaries $\psi(g)$ a \emph{projective anti-representation}
+if $\psi(a)\psi(b)$ equals $\psi(ba)$ up to a scalar of modulus one.
+It is \emph{faithful} if $\psi(g)$ is scalar only for $g=e$.
+Write $\operatorname{spec}(B)$ for the set of eigenvalues of $B$.
+
+\begin{proposition}\label{prop:margin}
+Let $H$ be a nontrivial finite group as in Theorem~\ref{thm:factorial}.
+For a given phase promise, suppose a faithful projective
+anti-representation satisfies
+$\operatorname{spec}(\psi(h))\subseteq c\,\operatorname{spec}(B)$
+for one phase $c$. A probe-decoupled unitary machine then recognizes
+the identity language with positive margin.
+\end{proposition}
+\begin{proof}
+Choose $Q$ large enough to embed each $c\lambda$-eigenspace of
+$\psi(h)$ in the $\lambda$-eigenspace of $B\otimes I_Q$. The resulting
+isometry $V$ satisfies $(B\otimes I_Q)V=c^{-1}V\psi(h)$.
+Prescribe $UV=V\psi(g_0)$ and extend unitarily. Up to phases the two
+letters now act as $\psi(g_0)$ and $\psi(g_0)\psi(h)$, the latter
+representing $hg_0=g_1$.
+
+For $g\ne e$ the eigenspaces of $\psi(g)$ are proper subspaces.
+Their finite union over all such $g$ cannot cover the whole space.
+For instance, a randomly chosen unit vector has probability zero of
+lying in any given proper subspace. Choose a unit vector $v$ outside
+the union. Equality in Cauchy--Schwarz would make $v$ an eigenvector,
+so $b=\max_{g\ne e}|\langle v|\psi(g)v\rangle|^2<1$.
+Start at $Vv$ and use the effect $|Vv\rangle\langle Vv|/(1+b)$.
+The identity is accepted with probability $1/(1+b)$ and every other
+element with probability at most $b/(1+b)$.
+\end{proof}
+
+\paragraph*{Two gates and a single control qubit.}
+For any $n\ge2$ take identities for zero. For one take the clock
+$|j\rangle\mapsto\zeta^j|j\rangle$ and the shift
+$|j\rangle\mapsto|j+1\bmod n\rangle$, where $\zeta=e^{2\pi i/n}$.
+In the two orders their relative phase gives $B=\operatorname{diag}(1,\zeta)$.
+Starting in $|+\rangle$ with the identity update, the return probability
+after $m$ ones is $\cos^2(\pi m/n)$. Taking $b=\cos^2(\pi/n)$ in
+the preceding measurement recognizes divisibility by $n$ with positive
+margin and $\dim Q=1$. Here $h$ has order $n$. The probe dimension is
+$n$ and the phases need not be signs, so for $n>2$ this example lies outside the sign promise of
+Theorem~\ref{thm:reversible}.
+
+The same idea covers finite rotation groups in three dimensions when
+$h\ne e$. To see why, a rotation by angle $\theta$ around a unit axis
+$a$ acts on the Pauli matrices by conjugation with
+$R=\cos(\theta/2)I-i\sin(\theta/2)\sigma_a$. Expanding
+$R\sigma_bR^\dagger$ by the Pauli identity in Section~\ref{sub:strict}
+rotates $b$ to
+$b\cos\theta+(a\times b)\sin\theta+a(a\cdot b)(1-\cos\theta)$.
+Two unitaries inducing the same rotation differ by a scalar, since
+a matrix commuting with $X$ and $Z$ is scalar. Choosing a lift of
+each inverse rotation therefore gives a faithful projective
+anti-representation. For $h$ of order $n$ the eigenvalue ratio is a
+primitive $n$th root. Use that root in the clock above. The two
+eigenvalues then fit the two control directions with $\dim Q=1$.
+This applies, for example, to the rotation groups of the tetrahedron,
+cube and icosahedron with two distinct generators.
+
+\section{Conclusions and open questions}\label{sec:questions}
+
+For a fixed alphabet the one-block optimum determines the optimal parity
+guarantee at every length. A circuit choosing its calls classically gains
+nothing on parity by working on several unfinished blocks. For promised
+qubit pairs a switch can instead store parity exactly on one qubit.
+What the machine can do with a sequence of such signs depends on how
+it updates its memory. In particular, the relative letter operation
+controls reversible recognition, while a reset permits ordinary
+finite-state processing.
+
+\paragraph*{Fixed probe dimension.}
+For prescribed $k,d$, which binary group languages admit a positive
+margin for some phase promise? A criterion stated directly in terms of
+the syntactic group and its accepting subset would clarify what replaces
+the zero-error spectral condition. Proposition~\ref{prop:margin} gives
+a sufficient condition for identity languages.
+
+\paragraph*{Beyond parity.}
+At length two, deciding the dihedral language amounts to AND. For
+the ten-gate alphabet $\Tpair$, what is the exact value of $s_2$
+in~\eqref{eq:and}? Can a joint test outperform every
+strategy that tests the two pairs separately and then processes their
+outcomes? Even this small case would clarify how much the proof of
+Theorem~\ref{thm:xor} owes to the multiplicative form of the parity score.
+
+\section*{Data and code availability}
+The \href{https://github.com/carlocomin/causal-switch-quantum-automata}{GitHub repository}
+contains the \LaTeX{} source and the three Python programs described
+in Appendix~\ref{app:witnesses}. The scripts, package requirements
+and reference outputs in the ancillary files match those in the
+cited revision~\cite{cominCSQAcode}. All proofs are in the text.
+
+\section*{Use of AI Tools}
+ChatGPT-Astra and Claude-Opus assisted with developing proofs, designing
+computational checks, searching the literature, and editing the manuscript.
+The author set the research direction, formulated and refined conjectures
+with the assistance of these tools, checked the proofs, and takes full
+responsibility for the results.
+
+\appendix
+\section{Exact discrimination with an unknown probe}\label{sec:unknown-probe}
+
+The commutation promise compares $VU$ and $UV$ through the two signs $+1$ and $-1$. We now ask
+which relations a single switch can distinguish exactly when the incoming probe state is unknown.
+The two classes may be any nonempty sets of unitary pairs in dimension $d$. The input to the
+switch is a product of the unknown probe and the prepared control and memory. We specify which
+registers are accessible \emph{at the switch output}. If the probe is discarded at that point,
+the measurement has effect $E_{GQ}\otimes I_P$ on the named wires. If a joint operation can
+first transfer probe information to $G,Q$, that is full access even when the last detector
+reads only the control.
+
+\begin{theorem}[Exact single-pair discrimination on an unknown probe]\label{thm:unknown-probe}
+
+A single switch is used with an arbitrary unknown pure probe $|\psi\rangle$. The experimenter
+may choose a fixed initial state $\rho_{GQ}$ of the control and auxiliary memory, independent of
+the probe, and a fixed final binary measurement. Such a choice gives exact success for every
+probe and pair precisely under the following conditions.
+
+\begin{enumerate}
+\item If only $G,Q$ are measured, there is a fixed complex number $c$ with $|c|=1$ such that
+$VU=c\,UV$ on YES pairs and $VU=-c\,UV$ on NO pairs.
+\item If $G,P,Q$ may be measured together, there is a fixed unitary $K$ on $P$ such that
+$(VU)(UV)^\dagger=K$ on YES pairs and $(VU)(UV)^\dagger=-K$ on NO pairs.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Perfectly distinguishable states have orthogonal supports, as in Theorem~\ref{thm:representation}.
+Decompose $\rho_{GQ}$ into pure states. Acceptance probabilities are convex averages of numbers
+between zero and one. If an average equals an endpoint, every component of positive weight has that
+same value. Fix one such component and write it as
+$|0\rangle|\alpha_0\rangle+|1\rangle|\alpha_1\rangle$. Let $p_i=\|\alpha_i\|^2$, so $p_0+p_1=1$.
+Use $L=VU$ and $R=UV$ for the two branch operations of a YES pair and $L',R'$
+for those of a NO pair. Write $|u_i\rangle=|i\rangle|\alpha_i\rangle$ on $G,Q$.
+The vectors are orthogonal with squared norms $p_i$. Grouping the registers in order
+$G,Q,P$, the two possible outputs are
+\[
+ \begin{aligned}
+ |\Psi\rangle&=|u_0\rangle\otimes L|\psi\rangle+|u_1\rangle\otimes R|\psi\rangle,\\
+ |\Psi'\rangle&=|u_0\rangle\otimes L'|\psi'\rangle+|u_1\rangle\otimes R'|\psi'\rangle .
+ \end{aligned}
+\]
+The two probes may be chosen independently because one measurement has to succeed
+for every pair and every probe.
+
+\textbf{If the probe is discarded.} After tracing out the probe, the state is
+\[
+ |u_0\rangle\langle u_0|+|u_1\rangle\langle u_1|
+ +\gamma |u_0\rangle\langle u_1|+\overline\gamma |u_1\rangle\langle u_0|,
+ \qquad \gamma=\langle\psi|R^\dagger L|\psi\rangle .
+\]
+The two outgoing probe vectors have norm one, so $|\gamma|\le1$. For the NO pair use $\gamma'$
+and its own probe. Orthogonal supports give zero trace for the product of the states. Using
+$\langle u_i|u_j\rangle=0$ for $i\ne j$ gives
+\[
+0=p_0^2+p_1^2+2p_0p_1\operatorname{Re}(\overline\gamma\gamma')\ge(p_0-p_1)^2.
+\]
+
+Equality forces $p_0=p_1=1/2$ and $\overline\gamma\gamma'=-1$. Fixing one NO pair and probe
+therefore forces the same unit-modulus value $c$ for every YES pair and probe. Fixing a YES partner
+gives $-c$ throughout NO. In the YES case the unit vector $R^\dagger L|\psi\rangle$ has inner
+product $c$ of modulus one with $|\psi\rangle$. Equality in Cauchy--Schwarz forces
+$R^\dagger L|\psi\rangle=c|\psi\rangle$ for every $|\psi\rangle$. The NO case gives $-c$.
+Hence $L=\pm c R$. Conversely, starting the control in $|+\rangle$ produces control
+states proportional to $c|0\rangle+|1\rangle$ and $-c|0\rangle+|1\rangle$. They are orthogonal, so
+a fixed measurement suffices.
+
+\textbf{If the probe is measured.} The inner product of the full NO and YES outputs is
+$\langle\psi'|(p_0 L'^\dagger L+p_1 R'^\dagger R)|\psi\rangle$.
+It vanishes for every independent choice of the two vectors exactly when all matrix entries
+vanish, giving
+\[
+p_0 L'^\dagger L+p_1 R'^\dagger R=0.
+\]
+
+The two matrices multiplied by $p_0,p_1$ are unitary and have norm one, so equality requires
+$p_0=p_1=1/2$. Multiply on the left by $L'$ and on the right by $R^\dagger$ to obtain
+$LR^\dagger=-L'R'^\dagger$. Fixing a partner in the opposite nonempty class makes $LR^\dagger$ the
+same $K$ for every YES pair and $-K$ for every NO pair.
+
+Conversely, given $K$, prepare $|+\rangle$ and apply $K^\dagger$ to the outgoing probe only on control branch $0$. If
+$L=sKR$, where $s=+1$ for YES and $s=-1$ for NO, the two branches now contain the same probe state
+$R|\psi\rangle$ with relative sign $s$. The plus/minus measurement reveals the answer. This
+conditional unitary can be absorbed into the final joint measurement. For a stream,
+use it as the fixed update and postpone the measurement. Each corrected switch acts as
+$\operatorname{diag}(s,1)\otimes R$ on $G,P$, so the relative signs multiply.
+
+\end{proof}
+
+For a concrete nonscalar example let $R_z(\theta)=\exp(-i\theta Z/2)$. Take $U=R_z(\theta)$, $V=X$,
+with $\theta=\pi/2$ or $-\pi/2$. Since $XZ X=-Z$, one has $(VU)(UV)^\dagger=e^{i\theta Z}=\pm iZ$.
+Conjugating both gates by another $z$-rotation $R=R_z(\alpha)$ preserves $K=iZ$ because
+$RZR^\dagger=Z$. Here $K$ is nonscalar, so condition 2 holds and condition 1 fails.
+
+\section{Finite witnesses and reproducibility}\label{app:witnesses}
+
+\paragraph*{Dihedral example.}
+
+The dihedral example in Section~\ref{sub:dihedral} uses the following 22 frequencies for $p=4999$.
+\[
+\begin{aligned}
+&4252,\ 3184,\ 2555,\ 1348,\ 1538,\ 204,\ 376,\ 82,\\
+&876,\ 4065,\ 3246,\ 4562,\ 2517,\ 3032,\ 4852,\\
+&3646,\ 3160,\ 2717,\ 2799,\ 4674,\ 1386,\ 4078 .
+\end{aligned}
+\]
+
+For all $1\le j<4999$, interval evaluation of $a(j)$ in
+Section~\ref{sub:independent} gives $a(j)<0.331993$. Reflections move the
+state to the other copy of the register and have acceptance zero.
+
+\paragraph*{Reproducing the calculations.}
+Open the \href{https://github.com/carlocomin/causal-switch-quantum-automata/tree/07a30f0e307ea4e5bc60a7083ac5c3534698cc26/anc}{\texttt{anc/} directory
+at revision \texttt{07a30f0e307e}} or save the ancillary files in one
+directory. Install the packages listed in \texttt{requirements.txt}.
+Run these commands from that directory with Python assertions enabled.
+
+\begin{itemize}
+\item \texttt{python exact\_checks.py} checks the one-qubit example,
+the dihedral encodings, two nonunitary parity examples, the trace
+identities in Proposition~\ref{prop:strict}, the bound at 500 pairs,
+the AND calculation in~\eqref{eq:and} and all permutations in the
+factorial construction through six gates.
+\item \texttt{python check\_certificates.py} verifies the word and probe
+examples and bounds all 4998 rotation probabilities with rational arithmetic.
+\item \texttt{python verify\_all.py} simulates the automata and tests
+the two-block history matrices. It checks all 64 edges and 24 leaves
+for each of two priors, including one with unequal class weights and
+no slot symmetry. It also checks the control-noise recurrence.
+\end{itemize}
+
+The programs test specific instances. The proofs of the general
+claims are independent of these calculations.
+
+\hypersetup{urlcolor=black}
+\setlength{\bibsep}{.6em plus 1pt minus 1pt}
+\phantomsection\addcontentsline{toc}{section}{References}
+\begin{thebibliography}{44}
+
+\bibitem{bavaresco2025}
+J. Bavaresco, H. Kristjánsson, M. Murao, T. Odake, M. T. Quintino, P. Taranto, and S. Yoshida,
+\href{https://doi.org/10.1038/s41467-025-64996-6}{\emph{Simulating the quantum switch with quantum circuits is computationally hard}}, Nat. Commun.
+\textbf{16}, 10216 (2025).
+
+\bibitem{chiribella2012switch}
+G. Chiribella, \href{https://doi.org/10.1103/PhysRevA.86.040301}{\emph{Perfect discrimination of no-signalling channels via quantum superposition of
+causal structures}}, Phys. Rev. A \textbf{86}, 040301(R) (2012).
+\href{https://arxiv.org/pdf/1109.5154\#page=2}{Preprint, Eqs.~(7)--(8).}
+
+\bibitem{procopio2015}
+L. M. Procopio, A. Moqanaki, M. Araújo, F. Costa, I. Alonso Calafell, E. G. Dowd,
+D. R. Hamel, L. A. Rozema, Č. Brukner, and P. Walther, \href{https://doi.org/10.1038/ncomms8913}{\emph{Experimental superposition of orders of quantum gates}}, Nature
+Communications \textbf{6}, 7913 (2015).
+
+\bibitem{araujo2015witness}
+M. Araújo, C. Branciard, F. Costa, A. Feix, C. Giarmatzi, and Č. Brukner,
+\href{https://doi.org/10.1088/1367-2630/17/10/102001}{\emph{Witnessing causal nonseparability}}, New J. Phys. \textbf{17}, 102001 (2015).
+\href{https://arxiv.org/pdf/1506.03776\#page=12}{Preprint, pp.~12--13.}
+
+\bibitem{stromberg2023}
+T. Strömberg, P. Schiansky, R. W. Peterson, M. T. Quintino, and P. Walther, \href{https://doi.org/10.1103/PhysRevLett.131.060803}{\emph{Demonstration of
+a quantum switch in a Sagnac configuration}}, Phys. Rev. Lett. \textbf{131}, 060803 (2023).
+
+\bibitem{bmq2021}
+J. Bavaresco, M. Murao, and M. T. Quintino,
+\href{https://doi.org/10.1103/PhysRevLett.127.200504}{\emph{Strict hierarchy between parallel, sequential, and indefinite-causal-order strategies for channel discrimination}}, Phys. Rev. Lett. \textbf{127}, 200504 (2021).
+
+\bibitem{bmq2022}
+J. Bavaresco, M. Murao, and M. T. Quintino,
+\href{https://doi.org/10.1063/5.0075919}{\emph{Unitary channel discrimination beyond group structures: Advantages of sequential and indefinite-causal-order strategies}}, J. Math. Phys. \textbf{63}, 042203 (2022).
+
+\bibitem{wechs2021}
+J. Wechs, H. Dourdent, A. A. Abbott, and C. Branciard, \href{https://doi.org/10.1103/PRXQuantum.2.030335}{\emph{Quantum circuits with classical versus
+quantum control of causal order}}, PRX Quantum \textbf{2}, 030335 (2021). \href{https://arxiv.org/pdf/2101.08796\#page=28}{Preprint, Proposition~13.}
+
+\bibitem{rosgen2005}
+B. Rosgen and J. Watrous, \href{https://doi.org/10.1109/CCC.2005.21}{\emph{On the hardness of distinguishing mixed-state quantum computations}},
+in Proc. 20th IEEE Conference on Computational Complexity, 344--354 (2005). \href{https://arxiv.org/pdf/cs/0407056\#page=15}{Preprint, Lemma~4.7.}
+
+\bibitem{cleve2008}
+R. Cleve, W. Slofstra, F. Unger, and S. Upadhyay, \href{https://doi.org/10.1007/s00037-008-0250-4}{\emph{Perfect parallel repetition theorem
+for quantum XOR proof systems}}, Comput. Complexity \textbf{17}, 282--299 (2008).
+
+\bibitem{chiribella2012product}
+G. Chiribella, \href{https://doi.org/10.1088/1367-2630/14/12/125008}{\emph{Optimal networks for quantum metrology: semidefinite programs and product
+rules}}, New J. Phys. \textbf{14}, 125008 (2012).
+
+\bibitem{mittal2007}
+R. Mittal and M. Szegedy, \href{https://doi.org/10.1007/978-3-540-74240-1_38}{\emph{Product rules in semidefinite programming}}, in Fundamentals of Computation Theory, 435--445 (2007).
+
+\bibitem{lee2008}
+T. Lee and R. Mittal, \href{https://arxiv.org/abs/0803.4206}{\emph{Product theorems via semidefinite programming}}, in Automata, Languages and Programming, Part I, 674--685 (2008).
+
+\bibitem{gutoski2012}
+G. Gutoski, \href{https://doi.org/10.1063/1.3693621}{\emph{On a measure of distance for quantum strategies}}, J. Math. Phys.
+\textbf{53}, 032202 (2012).
+
+\bibitem{jencova2014}
+A. Jenčová, \href{https://doi.org/10.1063/1.4863715}{\emph{Base norms and discrimination of generalized quantum channels}}, J. Math. Phys. \textbf{55}, 022201 (2014).
+
+\bibitem{abbott2024}
+A. A. Abbott, M. Mhalla, and P. Pocreau, \href{https://doi.org/10.1103/PhysRevResearch.6.L032020}{\emph{Quantum query complexity of Boolean functions under
+indefinite causal order}}, Phys. Rev. Research \textbf{6}, L032020 (2024).
+
+\bibitem{abbott2025}
+A. A. Abbott, M. Mhalla, and P. Pocreau, \href{https://doi.org/10.4204/EPTCS.426.11}{\emph{Classical and quantum query complexity of Boolean
+functions under indefinite causal order}}, EPTCS \textbf{426}, 270--300 (2025).
+
+\bibitem{araujo2014}
+M. Araújo, F. Costa, and Č. Brukner, \href{https://doi.org/10.1103/PhysRevLett.113.250402}{\emph{Computational advantage from quantum-controlled ordering
+of gates}}, Phys. Rev. Lett. \textbf{113}, 250402 (2014).
+
+\bibitem{taddei2021}
+M. M. Taddei, J. Cariñe, D. Martínez, T. García, N. Guerrero, A. A. Abbott, M. Araújo, C.
+Branciard, E. S. Gómez, S. P. Walborn, L. Aolita, and G. Lima, \href{https://doi.org/10.1103/PRXQuantum.2.010320}{\emph{Computational advantage from
+the quantum superposition of multiple temporal orders of photonic gates}}, PRX Quantum \textbf{2},
+010320 (2021).
+
+\bibitem{renner2021}
+M. J. Renner and Č. Brukner, \href{https://doi.org/10.1103/PhysRevResearch.3.043012}{\emph{Reassessing the computational advantage of quantum-controlled
+ordering of gates}}, Phys. Rev. Research \textbf{3}, 043012 (2021).
+
+\bibitem{renner2022}
+M. J. Renner and Č. Brukner, \href{https://doi.org/10.1103/PhysRevLett.128.230503}{\emph{Computational advantage from a quantum superposition of qubit
+gate orders}}, Phys. Rev. Lett. \textbf{128}, 230503 (2022).
+
+\bibitem{mordarski2026}
+M. Mordarski, \href{https://doi.org/10.1088/1367-2630/aec981}{\emph{Quantum switch on graph states and Pauli operations: the cryptographic role of indefinite causal order}}, New J. Phys. \textbf{28}, 124502 (2026).
+
+\bibitem{chiribella2013}
+G. Chiribella, G. M. D'Ariano, P. Perinotti, and B. Valiron, \href{https://doi.org/10.1103/PhysRevA.88.022318}{\emph{Quantum computations without
+definite causal structure}}, Phys. Rev. A \textbf{88}, 022318 (2013).
+
+\bibitem{chiribella2009}
+G. Chiribella, G. M. D'Ariano, and P. Perinotti, \href{https://doi.org/10.1103/PhysRevA.80.022339}{\emph{Theoretical framework for quantum networks}},
+Phys. Rev. A \textbf{80}, 022339 (2009).
+
+\bibitem{boyd2004}
+S. Boyd and L. Vandenberghe, \href{https://web.stanford.edu/~boyd/cvxbook/}{\emph{Convex Optimization}}, Cambridge University Press (2004),
+\S\S{}2.5.1 and 5.2.3.
+
+\bibitem{wei2026}
+W. Wei and S. Pang, \href{https://arxiv.org/abs/2609.18559}{\emph{Extensibly causally separable processes admit realizations as quantum
+circuits with classical control of causal order}}, arXiv:2609.18559 (2026).
+
+\bibitem{wechs2026}
+J. Wechs, A. A. Abbott, and C. Branciard, \href{https://arxiv.org/abs/2609.20774}{\emph{All causally separable quantum processes are
+quantum circuits with classical control of causal order}}, arXiv:2609.20774 (2026).
+
+\bibitem{li2012}
+L. Li, D. Qiu, X. Zou, L. Li, L. Wu, and P. Mateus, \href{https://doi.org/10.1016/j.tcs.2011.10.021}{\emph{Characterizations of one-way general
+quantum finite automata}}, Theor. Comput. Sci. \textbf{419}, 73--91 (2012).
+
+\bibitem{comin2014}
+C. Comin, \href{https://doi.org/10.3233/FI-2014-1105}{\emph{Algebraic characterization of the class of languages recognized by measure only
+quantum automata}}, Fundamenta Informaticae \textbf{134}(3--4), 335--353 (2014).
+
+\bibitem{moore2000}
+C. Moore and J. P. Crutchfield, \href{https://doi.org/10.1016/S0304-3975(98)00191-1}{\emph{Quantum automata and quantum grammars}}, Theor. Comput. Sci.
+\textbf{237}, 275--306 (2000).
+
+\bibitem{brodsky2002}
+A. Brodsky and N. Pippenger, \href{https://doi.org/10.1137/S0097539799353443}{\emph{Characterizations of 1-way quantum finite automata}}, SIAM J.
+Comput. \textbf{31}(5), 1456--1478 (2002).
+
+\bibitem{ambainis1998}
+A. Ambainis and R. Freivalds, \href{https://doi.org/10.1109/SFCS.1998.743469}{\emph{1-way quantum finite automata: strengths, weaknesses and
+generalizations}}, Proc. 39th IEEE FOCS, 332--341 (1998).
+
+\bibitem{ambainis2009}
+A. Ambainis and N. Nahimovs, \href{https://doi.org/10.1016/j.tcs.2009.01.027}{\emph{Improved constructions of quantum automata}}, Theor.
+Comput. Sci. \textbf{410}, 1916--1922 (2009).
+
+\bibitem{bertoni2006}
+A. Bertoni, C. Mereghetti, and B. Palano, \href{https://doi.org/10.1016/j.tcs.2006.01.042}{\emph{Some formal tools for analyzing quantum automata}},
+Theor. Comput. Sci. \textbf{356}, 14--25 (2006).
+
+\bibitem{ablayev2005}
+F. Ablayev, A. Gainutdinova, M. Karpinski, C. Moore, and C. Pollett,
+\href{https://doi.org/10.1016/j.ic.2005.04.003}{\emph{On the computational power of probabilistic and quantum branching program}},
+Inf. Comput. \textbf{203}, 145--162 (2005).
+\href{https://www.cs.sjsu.edu/faculty/pollett/papers/ic05.pdf\#page=20}{Author manuscript, Theorem~7.}
+
+\bibitem{khadiev2023}
+K. Khadiev, A. Khadieva, and A. Knop, \href{https://doi.org/10.1007/s11047-022-09904-3}{\emph{Exponential separation between quantum and classical ordered binary decision diagrams, reordering method and hierarchies}},
+Nat. Comput. \textbf{22}, 723--736 (2023).
+\href{https://arxiv.org/pdf/2204.10671\#page=17}{Preprint, Lemma~9.}
+
+\bibitem{mercer2007}
+M. Mercer, \href{https://www.cs.mcgill.ca/~jmerce1/thesis.pdf\#page=154}{\emph{Applications of Algebraic Automata Theory to Quantum Finite Automata}}, Ph.D.
+Thesis, McGill University (2007).
+
+\bibitem{wolf2010}
+M. M. Wolf and D. Pérez-García, \href{https://arxiv.org/pdf/1005.4545\#page=10}{\emph{The inverse eigenvalue problem for quantum channels}},
+arXiv:1005.4545 (2010).
+
+\bibitem{bianchi2014}
+M. P. Bianchi, C. Mereghetti, and B. Palano, \href{https://doi.org/10.1016/j.tcs.2014.07.004}{\emph{Size lower bounds for quantum automata}}, Theor.
+Comput. Sci. \textbf{551}, 102--115 (2014).
+
+\bibitem{li2016}
+L. Li and D. Qiu, \href{https://doi.org/10.1016/j.tcs.2015.09.031}{\emph{Lower bounds on the size of semi-quantum finite automata}},
+Theor. Comput. Sci. \textbf{623}, 75--82 (2016). \href{https://arxiv.org/pdf/1502.02839\#page=10}{Preprint, Theorem~9.}
+
+\bibitem{mpp2001}
+C. Mereghetti, B. Palano, and G. Pighizzini, \href{https://www.numdam.org/article/ITA_2001__35_5_477_0.pdf}{\emph{Note on the succinctness of deterministic, nondeterministic, probabilistic and quantum finite automata}}, Theor. Inform. Appl. \textbf{35}, 477--490 (2001).
+
+\bibitem{alon2009}
+N. Alon, \href{https://doi.org/10.1017/S0963548307008917}{\emph{Perturbed identity matrices have high rank: proof and applications}}, Combin. Probab. Comput. \textbf{18}, 3--15 (2009).
+
+\bibitem{remscrim}
+Z. Remscrim, \href{https://doi.org/10.4230/LIPIcs.ICALP.2020.139}{\emph{The Power of a Single Qubit: Two-Way Quantum Finite Automata and the Word Problem}}, Proc. ICALP 2020, LIPIcs \textbf{168}, 139:1--139:18 (2020). \href{https://arxiv.org/pdf/2003.09879\#page=19}{Preprint, Section~3.3.}
+
+\bibitem{cominCSQAcode}
+C. Comin, \emph{Causal-Switch Quantum Automata and an Exact Parity Law},
+computational checks and reference outputs,
+\href{https://github.com/carlocomin/causal-switch-quantum-automata/tree/07a30f0e307ea4e5bc60a7083ac5c3534698cc26/anc}{revision~\texttt{07a30f0e307e}} (2026).\newline
+\url{https://github.com/carlocomin/causal-switch-quantum-automata}
+
+\end{thebibliography}
+
+\end{document}
