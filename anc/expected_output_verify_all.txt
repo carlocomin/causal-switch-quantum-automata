@@ -1,0 +1,46 @@
+python 3.12.14, numpy 2.3.5, sympy 1.14.0
+========================================================================
+1. THEOREMS 2 & 3: CPTP-CSQA (OR, MOD_3) & UNITARY CSQA (S_3)
+========================================================================
+  Theorem 2 (OR   ): CPTP defect = 1.26e-15, max err (200 words) = 9.88e-15
+  Theorem 2 (MOD_3): CPTP defect = 1.54e-15, max err (200 words) = 1.04e-14
+  Theorem 3 (S_3 unitary CSQA): max err (300 words) = 1.35e-14
+  Full-probe MOD_3 counterexample: exact qutrit residue on all 64 length-six words
+
+========================================================================
+2. THEOREM 4: UNBALANCED 3D IRREP OF A_5 EMBEDDED INTO dim(Q) = 2
+========================================================================
+  500 random words in A_5: max representation/leakage err = 2.38e-15
+
+========================================================================
+3. SECTION 6.1: ABELIAN Z_p x Z_2 PRODUCT-TRANSITION CSQA (p = 29)
+========================================================================
+  p=29, dim(Q)=12, W = I_G x W_Q (200 words):
+    YES max |1 - P_acc| = 8.66e-15,  NO max P_acc = 0.2511
+
+========================================================================
+4. LEMMA 3: PRODUCT-TRANSITION IMPOSSIBILITY ON D_{2p} (CIRCLE PACKING)
+========================================================================
+  Equal-length suffix witnesses and circle identity verified; delta=1/3 gives p <= 9.244413
+
+5. THEOREM 5: DIHEDRAL FINGERPRINT
+  p=4999, dim(Q)=22: interval upper bound < 0.331993 for every nonzero rotation
+  Oracle-to-readout check: all 255 label words through length seven
+
+========================================================================
+6. THEOREM 1: TWO-BLOCK HISTORY CHECK (64 EDGES + 24 LEAVES)
+========================================================================
+  Symmetric six-gate example:
+  64 prefix edges checked: max residual = 2.36e-16
+  24 leaves checked:       min eigval   = -3.19e-16
+  Asymmetric, class-imbalanced prior with padded order-specific bounds:
+  64 prefix edges checked: max residual = 4.61e-16
+  24 leaves checked:       min eigval   = -3.12e-16
+  Corollary 2: phase-flip recurrence verified through length 20
+
+========================================================================
+7. THEOREM 7: NON-SCALAR K = i*Z STREAMING PARITY CSQA
+========================================================================
+  300 random words (K = i*Z): max err = 5.33e-15
+
+ALL 7 VERIFICATION MODULES PASSED.

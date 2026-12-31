@@ -1,0 +1,6 @@
+Dihedral witnesses, encoded parity and the two exact iZ examples passed.
+Full-access counterexample passed at p = 3, 5, 7, 11 with auxiliary dimension 1.
+4999 prime. All nontrivial rotations below 0.331993. Peak residue candidates [1599, 3400]
+    maximum between 1606844355646598162344612591129/4840000000000000000000000000000 and 1606844355646886024496576964489/4840000000000000000000000000000
+    decimal display 0.3319926354641732 0.33199263546423263
+Exact checks passed.

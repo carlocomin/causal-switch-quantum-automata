@@ -1,0 +1,7 @@
+One-qubit polygon: both overlap formulas verified.
+Dihedral examples verified for odd p from 3 to 17 and up to 8 free bits.
+Nonunitary labelled blocks: exact product bias 5/14 for all 6 orders.
+Erasure example: success 3/4 for one block and 5/8 for two.
+All six Pauli trace identities and the 500-pair bound verified.
+The two guarantees for the randomized AND rule agree.
+Factorial phase construction: all permutations for k = 2 through 6.
